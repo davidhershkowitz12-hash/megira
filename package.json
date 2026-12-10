@@ -1,0 +1,26 @@
+{
+  "name": "megira",
+  "version": "1.0.0",
+  "description": "מגירה: יומן אישי פרטי ומוצפן (web + iOS)",
+  "scripts": {
+    "configure": "node scripts/configure.mjs",
+    "sync": "cap sync ios",
+    "open": "cap open ios",
+    "web": "cd www && python3 -m http.server 8080"
+  },
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "@capgo/capacitor-social-login": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

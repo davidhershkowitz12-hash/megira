@@ -1,0 +1,17 @@
+{
+  "appId": "com.example.megira",
+  "appName": "מגירה",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#2438e8",
+    "limitsNavigationsToAppBoundDomains": false,
+    "scheme": "Megira"
+  },
+  "plugins": {
+    "SocialLogin": {
+      "providers": { "google": true, "apple": true, "facebook": false, "twitter": false }
+    },
+    "StatusBar": { "overlaysWebView": true, "style": "DEFAULT" }
+  }
+}

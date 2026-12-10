@@ -1,0 +1,128 @@
+# העלאת מגירה ל-App Store
+
+הפרויקט מוכן להגשה. מה שנשאר אלה שלבים שדורשים את החשבונות שלך: Apple, ‏Google ו-GitHub (או Mac). כל שלב כאן הוא פעולה אחת.
+
+## מה כבר מוכן בפרויקט
+
+- פרויקט Xcode (Capacitor 9, ‏Swift Package Manager, ‏iOS 16 ומעלה, iPhone בלבד, תצוגה לאורך).
+- התחברות טבעית: Sign in with Apple (כבר מופעל ב-entitlements) ו-Google Sign-In.
+- `PrivacyInfo.xcprivacy`: בלי מעקב ובלי איסוף מידע, עם הצהרה על APIs רגישים.
+- `ITSAppUsesNonExemptEncryption = NO`, אז אין שאלון הצפנה בכל העלאה.
+- שם תצוגה בעברית, אייקון 1024×1024 בלי שקיפות, ומסך פתיחה.
+- גיבוי שנשמר דרך גיליון השיתוף של iOS (Files, ‏iCloud Drive), תמיכה ב-notch וב-Dynamic Island.
+- דף מדיניות פרטיות: `www/privacy.html`.
+- כל הטקסטים לחנות ושישה צילומי מסך: `store/`.
+- תהליך בנייה והעלאה אוטומטי ל-TestFlight: `.github/workflows/ios-testflight.yml`.
+
+---
+
+## שלב 1: Bundle ID ו-Team ID
+
+1. ב-[developer.apple.com/account](https://developer.apple.com/account) ← Membership details: העתיקו את ה-**Team ID** (עשרה תווים).
+2. בחרו Bundle ID משלכם, למשל `com.yourname.megira`. אי אפשר לשנות אותו אחרי ההגשה.
+3. Certificates, Identifiers & Profiles ← Identifiers ← **+** ← App IDs ← App:
+   - Bundle ID: ‏Explicit, הערך שבחרתם.
+   - Capabilities: סמנו **Sign in with Apple**.
+   - Register.
+
+## שלב 2: Google (אפשר לדלג אם רוצים רק Apple ו"בלי חשבון")
+
+1. [Google Cloud Console](https://console.cloud.google.com/) ← פרויקט חדש (או אותו פרויקט של גרסת הווב).
+2. APIs & Services ← Library: הפעילו **Gmail API** ו-**Google Calendar API**.
+3. OAuth consent screen: שם האפליקציה, הלוגו (`resources/icon-1024.png`), כתובת מדיניות הפרטיות (שלב 6) ו-scopes: `email`, `profile`, `openid`, `gmail.readonly`, `calendar.readonly`.
+4. Credentials ← Create credentials ← OAuth client ID ← **iOS** ← Bundle ID שלכם ← Create. העתיקו את ה-Client ID (מסתיים ב-`.apps.googleusercontent.com`).
+
+### חשוב: אימות של Google לפני הפצה לציבור
+
+| הרשאה | סיווג אצל Google | מה נדרש לפרסום ציבורי |
+|---|---|---|
+| התחברות (`email`, `profile`) | רגילה | כלום |
+| `calendar.readonly` | Sensitive | אימות אפליקציה (כמה ימים עד שבועות) |
+| `gmail.readonly` | Restricted | אימות + בדיקת אבטחה שנתית (CASA) של גוף חיצוני |
+
+עד שהאימות מסתיים, רק משתמשי בדיקה (עד 100) יכולים לחבר Gmail ויומן, ושאר המשתמשים יראו אזהרה. **ההמלצה לגרסה 1.0:** להגיש עם התחברות Google ועם היומן, ולכבות את Gmail עד שהאימות של Google יסתיים:
+
+```js
+// www/js/config.js
+features: { gmail: false, calendar: true }
+```
+
+אחרי האימות מחזירים ל-`true` ומגישים עדכון. בלי זה, בודק של Apple שינסה לחבר Gmail עלול לראות מסך "Google hasn't verified this app" ולדחות את האפליקציה.
+
+## שלב 3: הגדרת הפרויקט
+
+```bash
+npm install
+npm run configure -- --bundle-id com.yourname.megira --team-id ABCDE12345 --google-ios-client-id 1234-abc.apps.googleusercontent.com
+npm run sync
+```
+
+בלי Google משמיטים את `--google-ios-client-id`. כפתור Google יציג אז הודעה שהחיבור לא הוגדר, וכפתורי Apple ו"בלי חשבון" יעבדו כרגיל. דרוש Node 24 ומעלה.
+
+## שלב 4: יצירת האפליקציה ב-App Store Connect
+
+[appstoreconnect.apple.com](https://appstoreconnect.apple.com) ← Apps ← **+** ← New App:
+- Platform: ‏iOS
+- Name: `מגירה: פתקים, משימות וחלומות`
+- Primary language: ‏Hebrew
+- Bundle ID: זה משלב 1
+- SKU: `megira-ios-001`
+
+## שלב 5: בנייה והעלאה (אחת משתי הדרכים)
+
+### דרך א': בלי Mac, דרך GitHub Actions
+
+1. App Store Connect ← Users and Access ← Integrations ← App Store Connect API ← Team Keys ← **+**. ‏Access: **Admin** (נדרש כדי ש-Xcode ייצור לבד את תעודות החתימה). הורידו את קובץ ה-`.p8` (אפשר להוריד רק פעם אחת) והעתיקו את ה-Key ID ואת ה-Issuer ID.
+2. דחפו את הפרויקט למאגר פרטי ב-GitHub.
+3. במאגר: Settings ← Secrets and variables ← Actions ← New repository secret, שלושה סודות:
+   - `ASC_KEY_ID`
+   - `ASC_ISSUER_ID`
+   - `ASC_KEY_P8`: כל התוכן של קובץ ה-`.p8`
+4. Actions ← **iOS → TestFlight** ← Run workflow. אחרי כ-15 דקות הבנייה מופיעה ב-App Store Connect ← TestFlight (העיבוד אצל Apple לוקח עוד 5 עד 30 דקות). מספר הבנייה עולה לבד בכל הרצה.
+
+### דרך ב': עם Mac ו-Xcode 26
+
+```bash
+npm run open
+```
+
+ב-Xcode: בחרו את היעד **Any iOS Device (arm64)** ← Product ← **Archive** ← Distribute App ← App Store Connect ← Upload. בכל העלאה חוזרת צריך להעלות את Build (‏CURRENT_PROJECT_VERSION) ב-1.
+
+## שלב 6: כתובת ציבורית למדיניות הפרטיות
+
+Apple ו-Google דורשות כתובת ציבורית. הדרך הפשוטה: [Cloudflare Pages](https://pages.cloudflare.com) או [Netlify Drop](https://app.netlify.com/drop) ← גוררים את התיקייה `www`. מקבלים כתובת כמו `https://megira.pages.dev`, והמדיניות תהיה ב-`https://megira.pages.dev/privacy.html`. זה גם מפרסם את גרסת הווב של האפליקציה.
+
+כדאי לערוך קודם ב-`www/privacy.html` את שורת "יצירת קשר" ולהוסיף כתובת מייל.
+
+## שלב 7: מילוי דף החנות והגשה
+
+כל הטקסטים ב-`store/app-store-connect.md`:
+1. App Information: קטגוריות, דירוג גיל 4+, ‏Privacy Policy URL.
+2. App Privacy ← **Data Not Collected**.
+3. גרסה 1.0: תיאור, מילות מפתח, טקסט קידום, צילומי מסך מ-`store/screenshots/` (‏iPhone 6.9").
+4. Build: בוחרים את הבנייה שהועלתה.
+5. App Review Information: מעתיקים את ה-Notes (באנגלית). לא נדרש חשבון הדגמה.
+6. **Add for Review** ← **Submit**.
+
+בדיקה של Apple לוקחת בדרך כלל 24 עד 48 שעות.
+
+## לפני ההגשה: בדיקה ב-TestFlight
+
+מתקינים את TestFlight באייפון ובודקים:
+- כניסה "בלי חשבון", יצירת סיסמה ותוכן לדוגמה.
+- Sign in with Apple.
+- Google (אם הוגדר): התחברות וסנכרון יומן.
+- ייבוא קובץ ICS מאפליקציית Files.
+- גיבוי ← חלון שיתוף ← שמירה ב-Files.
+- נעילה ופתיחה מחדש.
+
+## סיבות דחייה נפוצות ומה כבר טופל
+
+| הנחיה | מצב |
+|---|---|
+| ‏4.8: אם יש התחברות עם Google, חובה להציע גם Sign in with Apple | ✓ קיים |
+| ‏5.1.1: לא לחייב חשבון לפיצ'רים שלא צריכים אותו | ✓ מצב "בלי חשבון" |
+| ‏5.1.1(v): מחיקת חשבון ומידע מתוך האפליקציה | ✓ פרטיות ← מחיקת כל המגירה |
+| ‏2.1: הבודק צריך גישה לכל הפיצ'רים | ✓ תוכן לדוגמה, הוראות ב-Review Notes |
+| ‏4.2: אפליקציה שהיא רק אתר עטוף | ✓ אחסון מוצפן במכשיר, התחברות טבעית, גיליון שיתוף, עבודה בלי רשת |
+| Privacy manifest | ✓ `PrivacyInfo.xcprivacy` |

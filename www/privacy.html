@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדיניות פרטיות של מגירה</title>
+<meta name="claude:search" content="מדיניות הפרטיות של אפליקציית מגירה, יומן אישי מוצפן לפתקים, משימות, רעיונות וחלומות. מסבירה שהאפליקציה לא אוספת מידע, שהכול מוצפן במכשיר, ומה קורה בחיבור ל-Google ול-Apple. עמוד טקסט פשוט בעברית ובאנגלית.">
+<style>
+/* VOICE formal, calm: a legal page people should actually be able to read
+   IDEA a printed policy card from the same blue drawer
+   PICTURE none beyond the blue band; the text is the content
+   COLOUR white paper, cobalt band, ink text
+   TYPE system sans (no external fonts on a privacy page)
+   LAYOUT one column, 68ch, headings that state the point */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0e22);--ink:light-dark(#11132b,#eef0ff);--soft:light-dark(#5a5d78,#a7abd4);--band:light-dark(#2438e8,#1b2496);--line:light-dark(#e3e4ec,#2a2e5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px)}
+header h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.1}
+header p{margin:8px 0 0;opacity:.85}
+main{max-width:68ch;margin:0 auto;padding:32px max(5vw,16px) 64px}
+h2{font-size:21px;margin:32px 0 8px;line-height:1.25}
+p,li{margin:0 0 10px}
+ul{padding-inline-start:22px}
+.en{direction:ltr;text-align:left;border-top:1px solid var(--line);margin-top:48px;padding-top:24px}
+a{color:inherit}
+.meta{color:var(--soft);font-size:15px}
+</style>
+</head>
+<body>
+<header><h1>מדיניות פרטיות</h1><p>מגירה: פתקים, משימות, רעיונות וחלומות</p></header>
+<main>
+<p class="meta">עודכן: 10 בדצמבר 2026</p>
+
+<h2>אנחנו לא אוספים שום מידע עליך</h2>
+<p>למגירה אין שרת. כל מה שנכתב באפליקציה או מיובא אליה נשמר רק במכשיר שלך. אנחנו (מפתחי האפליקציה) לא מקבלים, לא רואים ולא שומרים אף פריט מידע, ואין לנו דרך טכנית לעשות זאת.</p>
+
+<h2>הכול מוצפן בסיסמה שרק את/ה יודע/ת</h2>
+<p>כל פריט מוצפן ב-AES-256-GCM לפני שהוא נשמר. מפתח ההצפנה נגזר מהסיסמה שבחרת (PBKDF2-SHA256) ונמצא בזיכרון רק כשהמגירה פתוחה. הסיסמה לא נשמרת ולא נשלחת לשום מקום, ולכן גם אין אפשרות לשחזר אותה.</p>
+
+<h2>התחברות עם Apple או Google משמשת לזיהוי בלבד</h2>
+<p>ההתחברות נעשית ישירות מול Apple או Google. האפליקציה משתמשת במזהה החשבון רק כדי לבחור את הכספת המתאימה במכשיר. מזהה הכספת הוא גיבוב חד-כיווני, כך שכתובת המייל לא נשמרת בגלוי. אפשר גם להשתמש באפליקציה בלי חשבון בכלל.</p>
+
+<h2>Gmail ויומן Google: קריאה בלבד, ישירות למכשיר</h2>
+<ul>
+  <li>אם בחרת לחבר אותם, האפליקציה מבקשת הרשאות קריאה בלבד: <code>gmail.readonly</code> ו-<code>calendar.readonly</code>.</li>
+  <li>הבקשות יוצאות מהמכשיר ישירות ל-Google. התוצאות (נושא, שולח ותקציר של מיילים מהשבוע האחרון, ואירועים מהחודש הקרוב) מוצפנות ונשמרות במכשיר בלבד.</li>
+  <li>אסימון הגישה נשמר בזיכרון בלבד ונמחק בנעילה.</li>
+  <li>המידע מ-Google לא מועבר לאף צד שלישי, לא משמש לפרסום ולא משמש לאימון מודלים. השימוש בו עומד ב-<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, כולל דרישות ה-Limited Use.</li>
+</ul>
+
+<h2>ייבוא קבצים קורה במכשיר</h2>
+<p>קבצים מאינסטגרם, מ-Google Keep, קובצי ICS וקבצי טקסט נקראים במכשיר ולא עולים לשום מקום.</p>
+
+<h2>בלי פרסומות, מעקב או אנליטיקס</h2>
+<p>האפליקציה לא כוללת ערכות פרסום, כלי מעקב, אנליטיקס או דיווחי קריסה לצד שלישי.</p>
+
+<h2>מחיקה</h2>
+<p>במסך "פרטיות" אפשר למחוק את כל המידע מהמכשיר בלחיצה אחת. מחיקת האפליקציה מוחקת גם היא את כל המידע. אפשר לבטל את הגישה של האפליקציה לחשבון Google בכתובת <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, ואת ההתחברות עם Apple בהגדרות המכשיר ← השם שלך ← התחברות עם Apple.</p>
+
+<h2>ילדים</h2>
+<p>האפליקציה לא אוספת מידע מאף אחד, כולל ילדים.</p>
+
+<h2>יצירת קשר</h2>
+<p>שאלות על הפרטיות: <span id="contact">דרך עמוד התמיכה של האפליקציה ב-App Store</span>.</p>
+
+<section class="en">
+<h2>Privacy policy (English summary)</h2>
+<p>Megira has no server and collects no data. Everything you write or import is encrypted on your device with AES-256-GCM, using a key derived from a passphrase only you know. The passphrase is never stored or sent anywhere.</p>
+<p>Sign in with Apple or Google is used only to pick your local vault. If you connect Gmail or Google Calendar, the app requests read-only scopes, calls Google directly from your device, and stores the results encrypted on the device only. Google user data is never transferred to third parties, used for advertising, or used to train models. Its use complies with the Google API Services User Data Policy, including the Limited Use requirements.</p>
+<p>No ads, tracking, analytics or third-party crash reporting. You can erase all data from the Privacy screen or by deleting the app.</p>
+</section>
+</main>
+</body>
+</html>

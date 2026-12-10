@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+build/
+*.p8
+*.mobileprovision
+*.cer
+*.p12
