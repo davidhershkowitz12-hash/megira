@@ -418,9 +418,9 @@ function vToday() {
       <section class="panel"><h2>${ic('task')} לפוקוס <a class="more" href="#tasks">כל המשימות</a></h2>
         ${focus.length ? `<ul class="tasks">${focus.map(taskRow).join('')}</ul>` : '<div class="empty">שום דבר לא בוער. כתבו משימה למעלה, ו"מחר" או "היום" יקבעו לה תאריך.</div>'}
       </section>
-      <section class="panel"><h2>${ic('mail')} דואר אחרון <a class="more" href="#inbox">תיבת קלט</a></h2>
-        ${mail.length ? `<ul class="items">${mail.map(m => `<li class="item ${m.unread ? 'unread' : ''}"><span class="badge gmail">${ic('mail')}</span><div><div class="t">${esc(m.title)}</div><div class="s">${esc(m.from || '')} · ${esc(ago(m.date))}</div></div><button class="btn sm" data-totask="${esc(m.id)}">למשימה</button></li>`).join('')}</ul>` : `<div class="empty">עוד לא סונכרן מייל.${gm ? ' <a href="#sources">חיבור Gmail</a>' : ''}</div>`}
-      </section>
+      ${gm ? `<section class="panel"><h2>${ic('mail')} דואר אחרון <a class="more" href="#inbox">תיבת קלט</a></h2>
+        ${mail.length ? `<ul class="items">${mail.map(m => `<li class="item ${m.unread ? 'unread' : ''}"><span class="badge gmail">${ic('mail')}</span><div><div class="t">${esc(m.title)}</div><div class="s">${esc(m.from || '')} · ${esc(ago(m.date))}</div></div><button class="btn sm" data-totask="${esc(m.id)}">למשימה</button></li>`).join('')}</ul>` : `<div class="empty">עוד לא סונכרן מייל. <a href="#sources">חיבור Gmail</a></div>`}
+      </section>` : ''}
       <section class="panel"><h2>${ic('dream')} ${dreamToday ? 'החלום מהלילה' : 'מה חלמת הלילה?'} <a class="more" href="#dreams">יומן החלומות</a></h2>
         ${dreamToday ? card(lastDream) : `<button class="btn" data-new="dream">${ic('plus')} רישום חלום, לפני שהוא נעלם</button>${lastDream ? `<p class="small muted" style="margin-top:10px">האחרון: ${esc(lastDream.title)} (${esc(rel(lastDream.dreamDate || lastDream.created))})</p>` : ''}`}
       </section>
@@ -526,7 +526,7 @@ function vSources() {
   const cnt = s => vault.all().filter(i => i.source === s).length;
   const status = (on, text) => `<p class="status ${on ? 'on' : ''}"><i></i>${esc(text)}</p>`;
   const priv = t => `<p class="privline">${ic('lock')}<span>${esc(t)}</span></p>`;
-  const gNote = gOK ? '' : `<p class="note-warn small">${auth.isNative() ? 'החיבור ל-Google עוד לא הוגדר בגרסה הזו של האפליקציה.' : 'כדי להפעיל צריך להגדיר מזהה לקוח של Google בקובץ js/config.js. ההוראות ב-README.'}</p>`;
+  const gNote = gOK ? '' : '<p class="note-warn small">כדי להפעיל צריך להגדיר מזהה לקוח של Google בקובץ js/config.js. ההוראות ב-README.</p>';
   return `<div class="head"><div><h1>מקורות</h1><p class="sub">מכאן המגירה שואבת תוכן. כל מקור מתחבר ישירות מהדפדפן שלך ונשמר מוצפן.</p></div></div>
   <div class="sources">
     ${auth.googleEnabled('gmail') ? `<section class="panel source"><div class="hd"><span class="logo">${ic('google')}</span><div><h3>Gmail</h3>${status(!!st.lastGmail, st.lastGmail ? `סונכרן ${ago(st.lastGmail)} · ${cnt('gmail')} הודעות` : 'לא מחובר')}</div></div>

@@ -43,7 +43,8 @@ function initNative() {
   return nativeReady;
 }
 
-export const googleEnabled = what => CONFIG.features?.[what] !== false;
+// באפליקציה בלי מזהה iOS של Google מסתירים את החיבורים, כדי שלא יוצגו כפתורים שלא עובדים.
+export const googleEnabled = what => (!isNative() || googleConfigured()) && CONFIG.features?.[what] !== false;
 export const googleConfigured = () => isNative() ? !!CONFIG.googleIosClientId : !!CONFIG.googleClientId;
 export const appleConfigured = () => isNative() || !!(CONFIG.appleClientId && CONFIG.appleRedirectUri);
 

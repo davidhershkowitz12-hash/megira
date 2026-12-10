@@ -18,47 +18,7 @@
 
 ## גרסה 1.0
 
-**Promotional Text (עד 170)**
-```
-כל מה שבראש שלך במקום אחד נעול: פתקים, משימות, רעיונות ויומן חלומות, יחד עם המייל והיומן. בלי שרת ובלי מעקב.
-```
-
-**Keywords (עד 100)**
-```
-פתקים,משימות,רעיונות,חלומות,יומן,יומן חלומות,פרטיות,הצפנה,מתכנן,to do,רשימות,תזכורות,Gmail,לוח שנה
-```
-
-**Description**
-```
-מגירה היא המקום הפרטי שלך לכל מה שעובר בראש: פתקים, משימות, רעיונות ויומן חלומות, יחד עם המיילים והיומן שלך. הכול מוצפן במכשיר בסיסמה שרק את/ה יודע/ת.
-
-היום שלך במבט אחד
-• האירועים של היום עם השעות, מסודרים מהבוקר עד הערב
-• המשימות שדורשות תשומת לב: באיחור, להיום, חשובות
-• המיילים האחרונים, והפיכת מייל למשימה בנגיעה
-• תזכורת לרשום את החלום מהלילה, לפני שהוא נעלם
-
-ארבעה סוגי רישום
-• פתקים: עם תגיות, הצמדה וצבע
-• משימות: תאריך יעד, עדיפות וקבוצות לפי זמן. כותבים "מחר" או "היום" והתאריך נקבע לבד
-• רעיונות: לוח משלושה שלבים, מניצוץ ועד צעד ראשון
-• יומן חלומות: תחושה, חלום צלול, נושאים שחוזרים ורצף ימים
-
-כל המקורות במקום אחד
-• Gmail ויומן Google, בהרשאת קריאה בלבד
-• אינסטגרם: פוסטים ששמרת והפוסטים שלך, מקובץ הייצוא של אינסטגרם
-• יומן Apple, Outlook וכל יומן אחר, מקובץ ICS
-• Google Keep, קובצי טקסט ו-Markdown
-
-פרטיות מלאה, באמת
-• אין לנו שרת. המידע שלך לא יוצא מהמכשיר
-• הצפנת AES-256 בסיסמה שלך. גם אנחנו לא יכולים לקרוא אותו
-• בלי פרסומות, בלי מעקב, בלי אנליטיקס
-• נעילה אוטומטית, גיבוי מוצפן ומחיקה מלאה בנגיעה
-• אפשר להשתמש גם בלי חשבון בכלל
-
-התחברות עם Apple או Google, או בלי חשבון.
-```
+הטקסטים של הגרסה (Promotional Text, Keywords, Description) נמצאים ב-`fastlane/metadata/he/`, ו-`app-store.yml` מעלה אותם. בגרסה 1.0 אין בהם אזכור של Gmail או התחברות עם Google, כי Google כבוי באפליקציה.
 
 **Support URL**: כתובת שבה אפשר ליצור איתך קשר (אפשר את דף הפרטיות, או עמוד פשוט עם כתובת מייל).
 **Marketing URL**: אופציונלי.
@@ -67,7 +27,7 @@
 
 ## צילומי מסך
 
-בתיקייה `store/screenshots/`: שישה צילומים בגודל 1320×2868, הגודל של iPhone בגודל 6.9 אינץ'. Apple מקטינה אותם בעצמה לשאר הגדלים. סדר מומלץ: היום, משימות, חלומות, רעיונות, פרטיות, כניסה.
+בתיקייה `store/screenshots/`: חמישה צילומים בגודל 1320×2868, הגודל של iPhone בגודל 6.9 אינץ'. Apple מקטינה אותם בעצמה לשאר הגדלים. סדר מומלץ: היום, משימות, חלומות, רעיונות, פרטיות. צילום מסך הכניסה הוסר כי הופיע בו כפתור Google.
 
 האפליקציה מוגדרת ל-iPhone בלבד, ולכן לא צריך צילומי iPad.
 
@@ -86,16 +46,4 @@
 
 **Sign-in required**: לא. המבקר יכול להשתמש בכל האפליקציה בלי חשבון.
 
-**Notes** (להעתיק באנגלית):
-```
-Megira is a private, local-first personal notebook (notes, tasks, ideas, dream journal). There is no backend: all data is encrypted on device with AES-256-GCM using a key derived from a passphrase the user chooses.
-
-How to review without any account:
-1. Tap "בלי חשבון, רק במכשיר הזה" (third button: "No account, this device only").
-2. Choose any passphrase of 8+ characters (e.g. "review-2026"), enter it twice, keep "start with sample content" checked, and tap the blue button.
-3. The app opens with sample notes, tasks, ideas, dreams and calendar events. All features are available.
-
-Sign in with Apple and Sign in with Google are both offered; they only select the local encrypted vault. Gmail and Google Calendar connections are optional, read-only (gmail.readonly, calendar.readonly), and go directly from the device to Google. Nothing is sent to us.
-
-Instagram, Google Keep and ICS imports read files the user picks from the Files app. Account/data deletion: Privacy tab -> "מחיקת כל המגירה" (Delete everything).
-```
+**Notes**: הטקסט ב-`fastlane/metadata/review_information/notes.txt` (באנגלית).
