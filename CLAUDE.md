@@ -14,8 +14,13 @@
 - סודות GitHub מוגדרים: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (מפתח API עם הרשאת Admin).
 - הבנייה הראשונה הופעלה: workflow `ios-testflight.yml`, ‏run 48663030626.
 
+עדכון (סשן שני, 11 בדצמבר):
+- ענף `fix/hide-google-v1`: באפליקציה בלי מזהה Google מוסתרים פאנלי Gmail, יומן Google ו"דואר אחרון" (קודם הוצגו עם כפתורים מושבתים, סיבה לדחייה לפי Guideline 2.1). מדף החנות הוסרו Gmail ו-Google (תיאור, קידום, הערות לבודק, מילות מפתח), וגם צילום מסך הכניסה שהופיע בו כפתור Google. צריך למזג ל-`main` ולהריץ בנייה חדשה ל-TestFlight, כי ב-run 48663030626 נבנה הקוד הישן (הוא עדיין שימושי כבדיקה של החתימה).
+- במחשב הזה אין `gh`. ‏`git push` עובד דרך Git Credential Manager. מצב ריצות אפשר לקרוא מה-API הציבורי: `https://api.github.com/repos/davidhershkowitz12-hash/megira/actions/runs`.
+- שכפול ב-Windows נכשל על נתיב ארוך בלי `git -c core.longpaths=true clone …`.
+
 נשאר:
-1. לבדוק שהבנייה הצליחה ושהגרסה הופיעה ב-TestFlight. אם נכשלה, לקרוא את הלוג (`gh run view <id> --log-failed`), לתקן ולהריץ שוב.
+1. למזג את `fix/hide-google-v1`, להריץ `ios-testflight.yml` ולבדוק שהגרסה הופיעה ב-TestFlight. אם נכשלה, לקרוא את הלוג (`gh run view <id> --log-failed`), לתקן ולהריץ שוב.
 2. המשתמש ממלא ב-App Store Connect: ‏App Privacy (Data Not Collected + כתובת פרטיות), קטגוריות, דירוג גיל 4+, ופרטי איש קשר לבודק.
 3. להריץ `app-store.yml` עם `mode=metadata`, ולבדוק שהטקסטים וצילומי המסך עלו.
 4. להריץ `app-store.yml` עם `mode=submit` (הגשה לבדיקה).
