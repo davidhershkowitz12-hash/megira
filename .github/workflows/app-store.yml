@@ -1,0 +1,46 @@
+# מעלה את דף החנות ל-App Store Connect, ואם נבחר, מגיש לבדיקה של Apple.
+# לפני ההרצה הראשונה: האפליקציה קיימת ב-App Store Connect ויש לפחות בנייה אחת ב-TestFlight.
+# משתמש באותם סודות של ios-testflight.yml. אפשר להגדיר משתנה SITE_URL (Settings ← Variables)
+# אם מדיניות הפרטיות מתפרסמת במקום אחר מ-GitHub Pages.
+name: App Store → דף חנות והגשה
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "metadata = רק דף החנות · submit = דף החנות + הגשה לבדיקה"
+        type: choice
+        options: [metadata, submit]
+        default: metadata
+      version:
+        description: "גרסה (חייבת להתאים לבנייה ב-TestFlight)"
+        default: "1.0"
+
+jobs:
+  deliver:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: כתובת מדיניות הפרטיות
+        run: |
+          SITE="${{ vars.SITE_URL }}"
+          if [ -z "$SITE" ]; then
+            OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+            SITE="https://${OWNER}.github.io/${{ github.event.repository.name }}"
+          fi
+          echo "Privacy URL: $SITE/privacy.html"
+          sed -i '' "s#__SITE_URL__#${SITE%/}#g" fastlane/metadata/he/privacy_url.txt fastlane/metadata/he/support_url.txt
+      - name: fastlane ${{ github.event.inputs.mode }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_VERSION: ${{ github.event.inputs.version }}
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_HIDE_CHANGELOG: "1"
+        run: bundle exec fastlane ios ${{ github.event.inputs.mode }}

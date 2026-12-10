@@ -1,5 +1,25 @@
 # העלאת מגירה ל-App Store
 
+## המסלול הקצר (בלי Mac)
+
+| # | מי | מה |
+|---|---|---|
+| 1 | את/ה | developer.apple.com: להעתיק את ה-Team ID ולרשום Bundle ID עם Sign in with Apple (שלב 1) |
+| 2 | את/ה | App Store Connect: ליצור את האפליקציה (שלב 4), וליצור מפתח API עם הרשאת Admin (שלב 5א) |
+| 3 | את/ה | GitHub: מאגר עם הפרויקט, שלושה סודות (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`), ו-Settings ← Pages ← Source: GitHub Actions |
+| 4 | Claude או את/ה | `npm run configure -- --bundle-id … --team-id …`, ואז commit ו-push |
+| 5 | כפתור | Actions ← **iOS → TestFlight** ← Run (בונה וחותם על Mac של GitHub ומעלה ל-Apple) |
+| 6 | את/ה | App Store Connect ← App Privacy: **Data Not Collected**. ← Age Rating: לענות "None"/"No" על הכול. פרטי איש קשר לבודק (שם, טלפון, מייל) |
+| 7 | כפתור | Actions ← **App Store → דף חנות והגשה** ← mode: `submit` (מעלה טקסטים, צילומי מסך וכתובת פרטיות, ומגיש לבדיקה) |
+
+תהליך ה-Pages מפרסם אוטומטית את `www` (כולל `privacy.html`) בכתובת `https://<user>.github.io/<repo>/`. אם המאגר פרטי והתוכנית של GitHub לא כוללת Pages למאגרים פרטיים, פרסמו את `www` ב-Netlify או ב-Cloudflare Pages (שלב 6), והגדירו משתנה מאגר `SITE_URL` עם הכתובת.
+
+שלבים 1, 2 ו-6 אפשריים רק בחשבון שלך: Apple לא מאפשרת ליצור אפליקציה חדשה או לענות על שאלון הפרטיות דרך ה-API.
+
+---
+
+## הפירוט המלא
+
 הפרויקט מוכן להגשה. מה שנשאר אלה שלבים שדורשים את החשבונות שלך: Apple, ‏Google ו-GitHub (או Mac). כל שלב כאן הוא פעולה אחת.
 
 ## מה כבר מוכן בפרויקט
@@ -13,6 +33,8 @@
 - דף מדיניות פרטיות: `www/privacy.html`.
 - כל הטקסטים לחנות ושישה צילומי מסך: `store/`.
 - תהליך בנייה והעלאה אוטומטי ל-TestFlight: `.github/workflows/ios-testflight.yml`.
+- תהליך שמעלה את דף החנות ומגיש לבדיקה (fastlane): `.github/workflows/app-store.yml`, עם הטקסטים ב-`fastlane/metadata/he` וצילומי המסך ב-`fastlane/screenshots/he`.
+- פרסום גרסת הווב ומדיניות הפרטיות ב-GitHub Pages: `.github/workflows/pages.yml`.
 
 ---
 

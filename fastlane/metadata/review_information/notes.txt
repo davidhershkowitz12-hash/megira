@@ -1,0 +1,10 @@
+Megira is a private, local-first personal notebook (notes, tasks, ideas, dream journal). There is no backend: all data is encrypted on device with AES-256-GCM using a key derived from a passphrase the user chooses.
+
+How to review without any account:
+1. Tap "בלי חשבון, רק במכשיר הזה" (third button: "No account, this device only").
+2. Choose any passphrase of 8+ characters (e.g. "review-2026"), enter it twice, keep "start with sample content" checked, and tap the blue button.
+3. The app opens with sample notes, tasks, ideas, dreams and calendar events. All features are available.
+
+Sign in with Apple and Sign in with Google are both offered; they only select the local encrypted vault. Gmail and Google Calendar connections are optional, read-only (gmail.readonly, calendar.readonly), and go directly from the device to Google. Nothing is sent to us.
+
+Instagram, Google Keep and ICS imports read files the user picks from the Files app. Account/data deletion: Privacy tab -> "מחיקת כל המגירה" (Delete everything).
