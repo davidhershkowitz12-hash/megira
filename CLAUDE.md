@@ -15,7 +15,9 @@
 - בגרסה 1.0 Google מוסתר לגמרי באפליקציית iOS (פאנלי Gmail, יומן Google ו"דואר אחרון"), ואין לו אזכור בדף החנות ובצילומי המסך. הסיבה: כפתורים מושבתים הם עילה לדחייה (Guideline 2.1).
 - ב-App Store Connect מולאו: ‏App Privacy ‏(Data Not Collected + כתובת פרטיות, פורסם), דירוג גיל 4+, קטגוריות Productivity/Lifestyle, ‏Content Rights (אין תוכן צד שלישי), פרטי איש קשר לבודק.
 - `app-store.yml mode=metadata` רץ בהצלחה: טקסטים, הערות לבודק וחמישה צילומי מסך עלו.
-- בנייה 5 עלתה ל-App Store Connect (run 48756970627) ונמצאת בעיבוד אצל Apple.
+- בנייה 5 עלתה ל-App Store Connect (run 48756970627) ועברה עיבוד.
+- מחיר: חינם. זמינות: 174 מדינות, כל המדינות חוץ מסין היבשתית (שם נדרשים Security Assessment ורישום ICP).
+- **גרסה 1.0 (בנייה 5) הוגשה לבדיקה ב-11 בדצמבר 2026, והסטטוס Waiting for Review.** ‏`app-store.yml mode=submit` נכשל רק כי לא היה מחיר, וההגשה הושלמה ידנית ב-App Store Connect.
 
 הערות טכניות:
 - ה-Mac עם ARM ב-GitHub לא הוקצה ארבע פעמים ברצף, ולכן `ios-testflight.yml` רץ על `macos-15-intel` ו-`app-store.yml` על `ubuntu-latest` (fastlane deliver לא צריך Mac).
@@ -24,10 +26,9 @@
 - מאפריל 2027 צריך לבנות עם iOS 27 SDK ‏(Xcode 27).
 
 נשאר:
-1. לחכות שבנייה 5 תסיים עיבוד ב-TestFlight.
-2. להריץ `app-store.yml` עם `mode=submit` (הגשה לבדיקה), רק באישור מפורש של המשתמש.
-3. אחרי אישור של Apple: לשחרר ידנית (ה-lane מגדיר `automatic_release: false`).
-4. בהמשך: מזהה iOS של Google ← `npm run configure -- --google-ios-client-id …`. ‏Gmail דורש אימות של Google (‏CASA) לפני שפותחים אותו לציבור, ראו IOS.md.
+1. לחכות לתשובת Apple (עד 48 שעות, מגיע במייל). אם יש דחייה: לקרוא את ההודעה ב-App Review, לתקן, לבנות שוב ולהגיש.
+2. אחרי אישור: לשחרר ידנית ב-App Store Connect (הגרסה מוגדרת "Manually release").
+3. בהמשך: מזהה iOS של Google ← `npm run configure -- --google-ios-client-id …`. ‏Gmail דורש אימות של Google (‏CASA) לפני שפותחים אותו לציבור, ראו IOS.md.
 
 ## פקודות
 
