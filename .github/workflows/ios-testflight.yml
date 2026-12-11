@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # ה-Mac עם ARM לא הוקצה 4 פעמים בדצמבר 2026 בגלל עומס ב-GitHub
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

@@ -18,7 +18,7 @@ on:
 
 jobs:
   deliver:
-    runs-on: macos-15
+    runs-on: ubuntu-latest  # fastlane deliver עובד מול ה-API של Apple ולא צריך Mac
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
             SITE="https://${OWNER}.github.io/${{ github.event.repository.name }}"
           fi
           echo "Privacy URL: $SITE/privacy.html"
-          sed -i '' "s#__SITE_URL__#${SITE%/}#g" fastlane/metadata/he/privacy_url.txt fastlane/metadata/he/support_url.txt
+          sed -i "s#__SITE_URL__#${SITE%/}#g" fastlane/metadata/he/privacy_url.txt fastlane/metadata/he/support_url.txt
       - name: fastlane ${{ github.event.inputs.mode }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
