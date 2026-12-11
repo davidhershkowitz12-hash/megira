@@ -12,19 +12,22 @@
 - הפרויקט מוגדר: Bundle ID `hershkowitz.megira.com`, ‏Team ID `X79SZ985YT`, גרסה 1.0. ‏Google כבוי (`googleIosClientId` ריק), כלומר רק Sign in with Apple ומצב "בלי חשבון".
 - האפליקציה נוצרה ב-App Store Connect.
 - סודות GitHub מוגדרים: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (מפתח API עם הרשאת Admin).
-- הבנייה הראשונה הופעלה: workflow `ios-testflight.yml`, ‏run 48663030626.
+- בגרסה 1.0 Google מוסתר לגמרי באפליקציית iOS (פאנלי Gmail, יומן Google ו"דואר אחרון"), ואין לו אזכור בדף החנות ובצילומי המסך. הסיבה: כפתורים מושבתים הם עילה לדחייה (Guideline 2.1).
+- ב-App Store Connect מולאו: ‏App Privacy ‏(Data Not Collected + כתובת פרטיות, פורסם), דירוג גיל 4+, קטגוריות Productivity/Lifestyle, ‏Content Rights (אין תוכן צד שלישי), פרטי איש קשר לבודק.
+- `app-store.yml mode=metadata` רץ בהצלחה: טקסטים, הערות לבודק וחמישה צילומי מסך עלו.
+- בנייה 5 עלתה ל-App Store Connect (run 48756970627) ונמצאת בעיבוד אצל Apple.
 
-עדכון (סשן שני, 11 בדצמבר):
-- ענף `fix/hide-google-v1`: באפליקציה בלי מזהה Google מוסתרים פאנלי Gmail, יומן Google ו"דואר אחרון" (קודם הוצגו עם כפתורים מושבתים, סיבה לדחייה לפי Guideline 2.1). מדף החנות הוסרו Gmail ו-Google (תיאור, קידום, הערות לבודק, מילות מפתח), וגם צילום מסך הכניסה שהופיע בו כפתור Google. צריך למזג ל-`main` ולהריץ בנייה חדשה ל-TestFlight, כי ב-run 48663030626 נבנה הקוד הישן (הוא עדיין שימושי כבדיקה של החתימה).
-- במחשב הזה אין `gh`. ‏`git push` עובד דרך Git Credential Manager. מצב ריצות אפשר לקרוא מה-API הציבורי: `https://api.github.com/repos/davidhershkowitz12-hash/megira/actions/runs`.
-- שכפול ב-Windows נכשל על נתיב ארוך בלי `git -c core.longpaths=true clone …`.
+הערות טכניות:
+- ה-Mac עם ARM ב-GitHub לא הוקצה ארבע פעמים ברצף, ולכן `ios-testflight.yml` רץ על `macos-15-intel` ו-`app-store.yml` על `ubuntu-latest` (fastlane deliver לא צריך Mac).
+- אין מכשיר רשום בחשבון, ולכן אין פרופיל פיתוח. הארכיון נחתם חתימה מקומית זמנית (`CODE_SIGN_IDENTITY=-`), וה-Export חותם לחנות דרך החתימה בענן. שלב בתהליך בודק שהרשאת Sign in with Apple נשמרה.
+- ‏`gh` מותקן ב-`C:\Program Files\GitHub CLI\gh.exe` ומחובר. שכפול ב-Windows צריך `git -c core.longpaths=true clone …`.
+- מאפריל 2027 צריך לבנות עם iOS 27 SDK ‏(Xcode 27).
 
 נשאר:
-1. למזג את `fix/hide-google-v1`, להריץ `ios-testflight.yml` ולבדוק שהגרסה הופיעה ב-TestFlight. אם נכשלה, לקרוא את הלוג (`gh run view <id> --log-failed`), לתקן ולהריץ שוב.
-2. המשתמש ממלא ב-App Store Connect: ‏App Privacy (Data Not Collected + כתובת פרטיות), קטגוריות, דירוג גיל 4+, ופרטי איש קשר לבודק.
-3. להריץ `app-store.yml` עם `mode=metadata`, ולבדוק שהטקסטים וצילומי המסך עלו.
-4. להריץ `app-store.yml` עם `mode=submit` (הגשה לבדיקה).
-5. בהמשך: מזהה iOS של Google ← `npm run configure -- --google-ios-client-id …`. ‏Gmail דורש אימות של Google (‏CASA) לפני שפותחים אותו לציבור, ראו IOS.md.
+1. לחכות שבנייה 5 תסיים עיבוד ב-TestFlight.
+2. להריץ `app-store.yml` עם `mode=submit` (הגשה לבדיקה), רק באישור מפורש של המשתמש.
+3. אחרי אישור של Apple: לשחרר ידנית (ה-lane מגדיר `automatic_release: false`).
+4. בהמשך: מזהה iOS של Google ← `npm run configure -- --google-ios-client-id …`. ‏Gmail דורש אימות של Google (‏CASA) לפני שפותחים אותו לציבור, ראו IOS.md.
 
 ## פקודות
 
