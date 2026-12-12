@@ -8,3 +8,10 @@ How to review without any account:
 Sign in with Apple is offered; it only selects the local encrypted vault. Nothing is sent to us.
 
 Instagram, Google Keep and ICS imports read files the user picks from the Files app. Account/data deletion: Privacy tab -> "מחיקת כל המגירה" (Delete everything).
+
+New in 1.1:
+- Sign in with Google: identity only (openid, email, profile). It selects the local encrypted vault, like Sign in with Apple. No Google data is read.
+- Face ID: Privacy tab (פרטיות) -> unlock method. The user can choose passphrase, Face ID, or no lock at all.
+- Weather: on the Today screen, tap "הצגת מזג האוויר כאן" (Show weather here). Location (When In Use) is asked only then and is sent only to Apple WeatherKit.
+- Finance: Sources tab (מקורות) -> turn on Finance (כספים), then import a bank, pension or credit card statement (Excel, CSV, JSON or HTML) from the Files app. Files are parsed on the device.
+- Daily quote and personal theme (Design tab, עיצוב) need no setup.
