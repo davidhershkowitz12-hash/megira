@@ -63,6 +63,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>מגירה משתמשת במיקום כדי להציג את מזג האוויר במסך היום. המיקום לא נשמר ונשלח רק לשירות מזג האוויר של Apple.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>מגירה משתמשת ב-Face ID כדי לפתוח את המגירה בלי להקליד סיסמה.</string>
 </dict>

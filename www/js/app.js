@@ -7,6 +7,7 @@ import * as db from './db.js';
 import { quoteFor } from './quotes.js';
 import * as theme from './theme.js';
 import * as quick from './quickunlock.js';
+import * as weather from './weather.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -403,6 +404,13 @@ function greeting() {
   return n ? `${g}, ${n}` : g;
 }
 
+// מזג אוויר במסך היום (באפליקציה בלבד, אחרי שהמשתמש הפעיל)
+function weatherSlot() {
+  if (!weather.plugin()) return '';
+  if (!vault.getSettings().weather) return '<button class="btn ghost wx-on" data-act="weather-on">הצגת מזג האוויר כאן</button>';
+  return '<p class="wx" id="wx">טוען מזג אוויר…</p>';
+}
+
 function vToday() {
   const t0 = startOfDay();
   const todayEv = eventsBetween(t0, t0 + DAY);
@@ -420,7 +428,7 @@ function vToday() {
   return `${sampleBanner()}
   <div class="head"><div><h1>${esc(fmt(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</h1>
     <p class="sub">${esc(greeting())}. ${todayEv.length ? `${todayEv.length} אירועים ביומן` : 'היומן פנוי היום'}, ${focus.length ? `${focus.length} משימות לפוקוס` : 'אין משימות דחופות'}${sparks ? `, ${sparks} רעיונות מחכים` : ''}.</p>
-    ${(q => `<p class="quote">"${esc(q.text)}"${q.src ? `<span>${esc(q.src)}</span>` : ''}</p>`)(quoteFor())}</div>
+    ${(q => `<p class="quote">"${esc(q.text)}"${q.src ? `<span>${esc(q.src)}</span>` : ''}</p>`)(quoteFor())}${weatherSlot()}</div>
     ${auth.googleConfigured() && (gm || gc) ? `<button class="btn" data-act="sync-all">${ic('sync')} סנכרון ${gm && gc ? 'מייל ויומן' : gm ? 'מייל' : 'יומן'}</button>` : ''}</div>
   <div class="today">
     <section class="panel"><h2>${ic('cal')} היום ביומן <a class="more" href="#calendar">כל השבועות</a></h2>
@@ -589,6 +597,7 @@ function vPrivacy() {
           <tr><td>פתקים, משימות, רעיונות, חלומות</td><td>הדפדפן הזה (IndexedDB)</td><td class="yes">כן, AES-256-GCM</td></tr>
           <tr><td>מיילים, אירועים, אינסטגרם שיובאו</td><td>הדפדפן הזה</td><td class="yes">כן</td></tr>
           <tr><td>הסיסמה ומפתח ההצפנה</td><td>${qm === 'password' ? 'בזיכרון בלבד, כשהמגירה פתוחה' : qm === 'faceid' ? 'הסיסמה ב-Keychain של ה-iPhone, נפתחת רק ב-Face ID' : 'הסיסמה ב-Keychain של ה-iPhone, בלי נעילה'}</td>${qm === 'password' ? '<td>לא נשמרים בכלל</td>' : '<td class="yes">כן, על ידי iOS</td>'}</tr>
+          ${weather.plugin() ? `<tr><td>המיקום, למזג האוויר</td><td>${st.weather ? 'לא נשמר. נשלח מעוגל לשירות מזג האוויר של Apple' : 'לא נאסף, מזג האוויר כבוי'}</td><td>–</td></tr>` : ''}
           <tr><td>הרשאת Google</td><td>בזיכרון בלבד, קריאה בלבד</td><td>נמחקת בנעילה</td></tr>
           <tr><td>המייל או השם שלך</td><td>רק בתוך הכספת המוצפנת</td><td class="yes">כן</td></tr>
           <tr><td>שרתים שלנו</td><td>אין. האפליקציה היא קבצים סטטיים</td><td>–</td></tr>
@@ -604,6 +613,10 @@ function vPrivacy() {
           <button class="btn primary">הפעלה</button>
         </form>
         <p class="err" id="q-err"></p>
+      </section>` : ''}
+      ${weather.plugin() ? `<section class="panel"><h2>מזג אוויר</h2>
+        <p class="small" style="margin-bottom:12px">כשמזג האוויר מופעל, המיקום שלך מעוגל לכקילומטר ונשלח לשירות מזג האוויר של Apple כדי להביא את התחזית. הוא לא נשמר, לא במכשיר ולא בשום מקום אחר.</p>
+        <label class="toggle"><input type="checkbox" id="wx-toggle" ${st.weather ? 'checked' : ''}> הצגת מזג האוויר במסך היום</label>
       </section>` : ''}
       <section class="panel"${qm === 'open' ? ' hidden' : ''}><h2>נעילה אוטומטית</h2>
         <label class="field"><span>לנעול אחרי חוסר פעילות של</span><select id="autolock">${[5, 15, 30, 60, 0].map(v => `<option value="${v}" ${Number(st.autoLockMin) === v ? 'selected' : ''}>${v ? v + ' דקות' : 'אף פעם'}</option>`).join('')}</select></label>
@@ -654,6 +667,14 @@ function vSearch() {
 //  אירועים
 // =====================================================
 function bindView(v) {
+  const wx = $('#wx', v);
+  if (wx) weather.get({ plugin: weather.plugin() }).then(w => {
+    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    const mark = dark ? w.markDark : w.mark;
+    wx.innerHTML = `<span>${esc(weather.line(w))}</span><a class="wx-mark" href="${esc(w.legal)}" target="_blank" rel="noopener">${mark ? `<img src="${esc(mark)}" alt="Apple Weather">` : 'Apple Weather'}</a>`;
+  }).catch(e => { wx.textContent = weather.errorText(e); });
+  const wt = $('#wx-toggle', v);
+  if (wt) wt.onchange = async () => { weather.clearCache(); await vault.saveSettings({ weather: wt.checked }); toast(wt.checked ? 'מזג האוויר יוצג במסך היום' : 'מזג האוויר כובה'); };
   v.onclick = async e => {
     const t = e.target.closest('[data-open],[data-toggle],[data-new],[data-act],[data-tag],[data-src],[data-lane],[data-totask],[data-tonote],[data-dismiss],[data-purge],[data-totask-idea]');
     if (!t || t.tagName === 'A') return;
@@ -779,6 +800,7 @@ async function act(name, btn) {
     try { const n = await fn(); toast(ok(n)); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
   };
   switch (name) {
+    case 'weather-on': await vault.saveSettings({ weather: true }); return render();
     case 'theme-reset': theme.apply(theme.save(theme.DEFAULTS)); return render();
     case 'sync-gmail': return busy(() => sync.syncGmail(), n => `סונכרנו ${n} מיילים`);
     case 'sync-cal': return busy(() => sync.syncCalendar(), n => `סונכרנו ${n} אירועים`);

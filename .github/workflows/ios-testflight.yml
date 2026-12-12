@@ -67,10 +67,12 @@ jobs:
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= AD_HOC_CODE_SIGNING_ALLOWED=YES \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} $EXTRA
 
-      - name: בדיקה שהרשאת Sign in with Apple נשמרה
+      - name: בדיקה שההרשאות (Sign in with Apple ו-WeatherKit) נשמרו
         run: |
-          codesign -d --entitlements - "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" 2>/dev/null | grep -q applesignin \
-            || { echo "::error::ההרשאה com.apple.developer.applesignin חסרה בארכיון"; exit 1; }
+          ENT=$(codesign -d --entitlements - "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" 2>/dev/null)
+          for k in applesignin weatherkit; do
+            echo "$ENT" | grep -q "$k" || { echo "::error::ההרשאה com.apple.developer.$k חסרה בארכיון"; exit 1; }
+          done
 
       - name: Export והעלאה ל-App Store Connect
         env:

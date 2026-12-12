@@ -317,3 +317,7 @@ dialog::backdrop{background:color-mix(in srgb,#0b0e33 55%,transparent)}
 .swatches input:focus-visible+i{outline:2px solid var(--ink);outline-offset:5px}
 .swatches input[type=color]{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
 #quick [hidden]{display:none}
+.wx{margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--soft);font-size:.9375rem}
+.wx-mark{display:inline-flex;align-items:center;color:var(--soft);font-size:.75rem}
+.wx-mark img{height:14px;width:auto}
+.wx-on{margin-top:8px;min-height:36px;font-size:.875rem}
