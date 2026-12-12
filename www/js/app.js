@@ -214,6 +214,7 @@ async function showUnlock(identity, auto = true) {
     const r = await quick.tryUnlock(identity.vaultId, { bio: quick.plugin(), vault });
     if (r === 'ok') return startApp();
     if (r === 'reset') { $('#uerr').textContent = 'הפתיחה המהירה בוטלה. הקלידו את הסיסמה, ואפשר להפעיל אותה מחדש במסך הפרטיות.'; $('#qb')?.remove(); $('#p1').focus(); }
+    if (r === 'error') $('#uerr').textContent = qm === 'faceid' ? 'Face ID לא הצליח. אפשר לנסות שוב או להקליד את הסיסמה.' : 'הפתיחה לא הצליחה. אפשר לנסות שוב או להקליד את הסיסמה.';
   };
   if ($('#qb')) { $('#qb').onclick = quickOpen; if (auto) quickOpen(); }
   const p1 = $('#p1');
@@ -708,12 +709,15 @@ function bindView(v) {
       faceid: 'הסיסמה נשמרת ב-Keychain של ה-iPhone ונפתחת רק אחרי Face ID. אם יתווספו פנים חדשות ל-Face ID, תצטרכו להקליד את הסיסמה פעם אחת ולהפעיל מחדש.',
       open: 'המגירה תיפתח בלי סיסמה, וכל מי שמחזיק את הטלפון כשהוא פתוח יוכל לקרוא אותה. הסיסמה נשמרת ב-Keychain של ה-iPhone. עדיין צריך אותה לשחזור מגיבוי.'
     };
-    const show = k => { $('#q-note', v).textContent = NOTE[k]; $('#qf', v).hidden = k === quick.mode(id); $('#q-err', v).textContent = ''; };
+    const show = k => {
+      // חזרה לסיסמה מוחקת את העותק השמור, ולכן מבקשים אותה קודם: כך מוודאים שהיא עדיין זכורה
+      $('#q-note', v).textContent = NOTE[k] + (k === 'password' && quick.mode(id) !== 'password' ? ' כדי לחזור לסיסמה, הקלידו אותה כאן. כך נוודא שהיא זכורה לפני שהעותק השמור יימחק.' : '');
+      $('#qf', v).hidden = k === quick.mode(id); $('#q-err', v).textContent = '';
+    };
     show(quick.mode(id));
     if ($('#q-face', v)) quick.faceIdAvailable(bio).then(ok => { $('#q-face', v).hidden = !ok; });
     qp.onchange = async e => {
       if (e.target.name !== 'qmode') return;
-      if (e.target.value === 'password') { await quick.disable(id, { bio }); toast('מעכשיו המגירה תיפתח בסיסמה'); return render(); }
       show(e.target.value);
       $('#q-pass', v).focus();
     };
@@ -721,7 +725,10 @@ function bindView(v) {
       e.preventDefault();
       const k = $('input[name=qmode]:checked', v).value, pass = $('#q-pass', v).value;
       if (!(await vault.verifyPassphrase(pass))) { $('#q-err', v).textContent = 'הסיסמה לא נכונה.'; return; }
-      try { await quick.enable(id, k, pass, { bio }); toast(k === 'faceid' ? 'Face ID הופעל' : 'המגירה תיפתח בלי סיסמה'); render(); }
+      try {
+        if (k === 'password') await quick.disable(id, { bio }); else await quick.enable(id, k, pass, { bio });
+        toast({ password: 'מעכשיו המגירה תיפתח בסיסמה', faceid: 'Face ID הופעל', open: 'המגירה תיפתח בלי סיסמה' }[k]); render();
+      }
       catch (x) { $('#q-err', v).textContent = errText(x); }
     };
   }

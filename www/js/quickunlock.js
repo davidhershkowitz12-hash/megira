@@ -30,13 +30,18 @@ export async function tryUnlock(vaultId, { bio, vault, storage = globalThis.loca
   if (m === 'password') return 'none';
   try {
     const { value } = m === 'faceid'
-      ? await bio.getSecureData({ key: itemKey(vaultId), reason: 'פתיחת המגירה' })
+      ? await bio.getSecureData({ key: itemKey(vaultId), reason: 'פתיחת המגירה', fallbackTitle: '' })
       : await bio.getData({ key: itemKey(vaultId) });
     await vault.unlock(vaultId, value);
     return 'ok';
   } catch (e) {
     if (cancelled(e)) return 'cancel';
-    await disable(vaultId, { bio, storage }); // סיסמה ישנה, או ש-iOS ביטל את הפריט אחרי שינוי ב-Face ID
+    // מוחקים רק כשהסיסמה השמורה בטוח לא שימושית: סיסמה ישנה, או ש-iOS מחק את הפריט (למשל אחרי שינוי ב-Face ID).
+    // סריקה שנכשלה או תקלה זמנית לא מוחקות, כי זה אולי העותק היחיד של הסיסמה.
+    const gone = ['bad-pass', 'no-vault'].includes(e?.message) || String(e?.code) === '21'
+      || !(await bio.isDataSaved({ key: itemKey(vaultId) }).then(r => r.isSaved, () => true));
+    if (!gone) return 'error';
+    await disable(vaultId, { bio, storage });
     return 'reset';
   }
 }

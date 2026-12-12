@@ -7,7 +7,7 @@ const memStorage = (init = {}) => {
   return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } };
 };
 // תוסף מזויף: שומר ערכים בזיכרון ורושם כל קריאה
-const fakeBio = ({ secureError, setError } = {}) => {
+const fakeBio = ({ secureError, setError, dataError } = {}) => {
   const store = {};
   const calls = [];
   return {
@@ -15,13 +15,14 @@ const fakeBio = ({ secureError, setError } = {}) => {
     store,
     async deleteData({ key }) { calls.push(['deleteData', key]); delete store[key]; },
     async setData(o) { calls.push(['setData', o.key, o.accessControl]); if (setError) throw setError; store[o.key] = o.value; },
-    async getData({ key }) { calls.push(['getData', key]); return { value: store[key] }; },
-    async getSecureData({ key }) { calls.push(['getSecureData', key]); if (secureError) throw secureError; return { value: store[key] }; }
+    async getData({ key }) { calls.push(['getData', key]); if (dataError) throw dataError; return { value: store[key] }; },
+    async getSecureData(o) { calls.push(['getSecureData', o.key]); this.secureOptions = o; if (secureError) throw secureError; return { value: store[o.key] }; },
+    async isDataSaved({ key }) { return { isSaved: key in store }; }
   };
 };
-const fakeVault = ({ bad } = {}) => ({
+const fakeVault = ({ bad, error } = {}) => ({
   opened: [],
-  async unlock(id, pass) { if (bad) throw new Error('bad-pass'); this.opened.push([id, pass]); }
+  async unlock(id, pass) { if (error) throw error; if (bad) throw new Error('bad-pass'); this.opened.push([id, pass]); }
 });
 
 test('mode is password when nothing or something foreign is stored', () => {
@@ -83,7 +84,7 @@ test('a stale passphrase resets quick unlock', async () => {
 });
 
 test('an invalidated keychain item (new face enrolled) resets quick unlock', async () => {
-  const bio = fakeBio({ secureError: Object.assign(new Error('Item not found'), { code: '12' }) });
+  const bio = fakeBio({ secureError: Object.assign(new Error('Item not found'), { code: '21' }) });
   const storage = memStorage();
   await enable('v1', 'faceid', 'pw', { bio, storage });
   assert.equal(await tryUnlock('v1', { bio, vault: fakeVault(), storage }), 'reset');
@@ -101,4 +102,40 @@ test('disable clears the mode even when deleting the item fails', async () => {
   const bio = { async deleteData() { throw new Error('gone'); } };
   await disable('v1', { bio, storage });
   assert.equal(mode('v1', storage), 'password');
+});
+
+// סריקת Face ID שנכשלה, תקלה זמנית או שגיאה לא מוכרת לא מוחקות את הסיסמה השמורה: אולי היא העותק היחיד
+for (const [label, opts] of [
+  ['a face that does not match (code 10)', { secureError: Object.assign(new Error('Authentication failed'), { code: '10' }) }],
+  ['an unknown keychain error (code 0)', { secureError: Object.assign(new Error('OSStatus -25308'), { code: '0' }) }]
+]) {
+  test(`${label} keeps face id and the stored passphrase`, async () => {
+    const bio = fakeBio(opts), storage = memStorage();
+    await enable('v1', 'faceid', 'pw', { bio, storage });
+    assert.equal(await tryUnlock('v1', { bio, vault: fakeVault(), storage }), 'error');
+    assert.equal(mode('v1', storage), 'faceid');
+    assert.equal(bio.store['megira-vault:v1'], 'pw');
+  });
+}
+
+test('a storage error while opening the vault keeps the stored passphrase', async () => {
+  const bio = fakeBio(), storage = memStorage();
+  await enable('v1', 'open', 'pw', { bio, storage });
+  const error = new Error('Connection to Indexed Database server lost. Refresh the page to try again');
+  assert.equal(await tryUnlock('v1', { bio, vault: fakeVault({ error }), storage }), 'error');
+  assert.equal(mode('v1', storage), 'open');
+  assert.equal(bio.store['megira-vault:v1'], 'pw');
+});
+
+test('a missing item without an error code (no-lock mode) resets quick unlock', async () => {
+  const bio = fakeBio({ dataError: new Error('Item not found') }), storage = memStorage({ 'megira-unlock:v1': 'open' });
+  assert.equal(await tryUnlock('v1', { bio, vault: fakeVault(), storage }), 'reset');
+  assert.equal(mode('v1', storage), 'password');
+});
+
+test('the face id prompt has no passcode button, since the app has its own password field', async () => {
+  const bio = fakeBio(), storage = memStorage();
+  await enable('v1', 'faceid', 'pw', { bio, storage });
+  await tryUnlock('v1', { bio, vault: fakeVault(), storage });
+  assert.equal(bio.secureOptions.fallbackTitle, '');
 });

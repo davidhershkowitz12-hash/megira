@@ -31,13 +31,13 @@ a{color:inherit}
 <body>
 <header><h1>מדיניות פרטיות</h1><p>מגירה: פתקים, משימות, רעיונות וחלומות</p></header>
 <main>
-<p class="meta">עודכן: 10 בדצמבר 2026</p>
+<p class="meta">עודכן: 12 בדצמבר 2026</p>
 
 <h2>אנחנו לא אוספים שום מידע עליך</h2>
 <p>למגירה אין שרת. כל מה שנכתב באפליקציה או מיובא אליה נשמר רק במכשיר שלך. אנחנו (מפתחי האפליקציה) לא מקבלים, לא רואים ולא שומרים אף פריט מידע, ואין לנו דרך טכנית לעשות זאת.</p>
 
 <h2>הכול מוצפן בסיסמה שרק את/ה יודע/ת</h2>
-<p>כל פריט מוצפן ב-AES-256-GCM לפני שהוא נשמר. מפתח ההצפנה נגזר מהסיסמה שבחרת (PBKDF2-SHA256) ונמצא בזיכרון רק כשהמגירה פתוחה. הסיסמה לא נשלחת לשום מקום, ולכן גם אין אפשרות לשחזר אותה. היא לא נשמרת, אלא אם בחרת באפליקציה ל-iPhone בפתיחה עם Face ID או בפתיחה בלי סיסמה. במקרה הזה היא נשמרת ב-Keychain של המכשיר, מוצפנת על ידי iOS, ולא יוצאת ממנו.</p>
+<p>כל פריט מוצפן ב-AES-256-GCM לפני שהוא נשמר. מפתח ההצפנה נגזר מהסיסמה שבחרת (PBKDF2-SHA256) ונמצא בזיכרון רק כשהמגירה פתוחה. הסיסמה לא נשלחת לשום מקום, ולכן גם אין אפשרות לשחזר אותה. היא לא נשמרת, אלא אם בחרת באפליקציה ל-iPhone בפתיחה עם Face ID או בפתיחה בלי סיסמה. במקרה הזה היא נשמרת ב-Keychain של המכשיר, מוצפנת על ידי iOS, ולא נשלחת אלינו בשום מקרה. עם Face ID היא נשארת רק במכשיר הזה. בפתיחה בלי סיסמה היא עשויה להיכלל בגיבוי המוצפן של המכשיר, כמו כל מידע אחר ב-Keychain.</p>
 
 <h2>התחברות עם Apple או Google משמשת לזיהוי בלבד</h2>
 <p>ההתחברות נעשית ישירות מול Apple או Google. האפליקציה משתמשת במזהה החשבון רק כדי לבחור את הכספת המתאימה במכשיר. מזהה הכספת הוא גיבוב חד-כיווני, כך שכתובת המייל לא נשמרת בגלוי. אפשר גם להשתמש באפליקציה בלי חשבון בכלל.</p>
@@ -60,7 +60,7 @@ a{color:inherit}
 <p>האפליקציה לא כוללת ערכות פרסום, כלי מעקב, אנליטיקס או דיווחי קריסה לצד שלישי.</p>
 
 <h2>מחיקה</h2>
-<p>במסך "פרטיות" אפשר למחוק את כל המידע מהמכשיר בלחיצה אחת. מחיקת האפליקציה מוחקת גם היא את כל המידע. אפשר לבטל את הגישה של האפליקציה לחשבון Google בכתובת <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, ואת ההתחברות עם Apple בהגדרות המכשיר ← השם שלך ← התחברות עם Apple.</p>
+<p>במסך "פרטיות" אפשר למחוק את כל המידע מהמכשיר בלחיצה אחת. מחיקת האפליקציה מוחקת גם היא את כל המידע, חוץ מסיסמה שנשמרה ב-Keychain: ‏iOS משאיר אותה גם אחרי מחיקת האפליקציה. כדי למחוק גם אותה, בחרו קודם "סיסמה בכל פתיחה" או מחקו הכול במסך "פרטיות". אפשר לבטל את הגישה של האפליקציה לחשבון Google בכתובת <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, ואת ההתחברות עם Apple בהגדרות המכשיר ← השם שלך ← התחברות עם Apple.</p>
 
 <h2>ילדים</h2>
 <p>האפליקציה לא אוספת מידע מאף אחד, כולל ילדים.</p>
@@ -70,10 +70,10 @@ a{color:inherit}
 
 <section class="en">
 <h2>Privacy policy (English summary)</h2>
-<p>Megira has no server and collects no data. Everything you write or import is encrypted on your device with AES-256-GCM, using a key derived from a passphrase only you know. The passphrase is never sent anywhere. It is stored only if you turn on Face ID or no-lock unlock in the iPhone app, and then only in the device Keychain.</p>
+<p>Megira has no server and collects no data. Everything you write or import is encrypted on your device with AES-256-GCM, using a key derived from a passphrase only you know. The passphrase is never sent anywhere. It is stored only if you turn on Face ID or no-lock unlock in the iPhone app, and then only in the device Keychain. With Face ID it stays on this device only; with no-lock unlock it may be included in the device's encrypted backup. iOS keeps Keychain items after an app is deleted, so switch back to "password every time" or erase everything from the Privacy screen first to remove it.</p>
 <p>If you turn on weather in the iPhone app, your location, rounded to about one kilometre, is sent to Apple WeatherKit to get the forecast. It is not stored.</p>
 <p>Sign in with Apple or Google is used only to pick your local vault. If you connect Gmail or Google Calendar, the app requests read-only scopes, calls Google directly from your device, and stores the results encrypted on the device only. Google user data is never transferred to third parties, used for advertising, or used to train models. Its use complies with the Google API Services User Data Policy, including the Limited Use requirements.</p>
-<p>No ads, tracking, analytics or third-party crash reporting. You can erase all data from the Privacy screen or by deleting the app.</p>
+<p>No ads, tracking, analytics or third-party crash reporting. You can erase all data from the Privacy screen. Deleting the app also removes the data, except a passphrase saved in the Keychain (see above).</p>
 </section>
 </main>
 </body>
