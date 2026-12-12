@@ -99,10 +99,14 @@ export async function remove(id) {
   emit();
 }
 
+const passOk = async (m, pass) => {
+  try { return (await decryptJSON(await deriveKey(pass, b64.from(m.salt), m.iterations), m.check)) === CHECK; } catch { return false; }
+};
+export const verifyPassphrase = pass => passOk(meta, pass);
+
 export async function changePassphrase(oldPass, newPass) {
   const m = await db.getVault(meta.id);
-  const oldKey = await deriveKey(oldPass, b64.from(m.salt), m.iterations);
-  try { await decryptJSON(oldKey, m.check); } catch { throw new Error('bad-pass'); }
+  if (!(await passOk(m, oldPass))) throw new Error('bad-pass');
   const salt = randomBytes(16);
   const k = await deriveKey(newPass, salt);
   const next = { ...m, salt: b64.to(salt), iterations: ITERATIONS, check: await encryptJSON(k, CHECK) };
