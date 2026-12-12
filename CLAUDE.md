@@ -38,7 +38,8 @@
 
 - נוסף: משפט יומי, עיצוב אישי, Face ID וביטול נעילה, מזג אוויר (WeatherKit), כספים (ייבוא Excel/CSV/JSON/HTML וסיווג), התחברות Google ויומן Google לקריאה.
 - WeatherKit מופעל ב-App ID ‏(Capabilities ו-App Services). גרסת iOS מינימלית 17.5.
-- פרויקט Google Cloud: `megira-517520`, מסך הסכמה חיצוני במצב Testing, משתמש בדיקה אחד. Gmail כבוי (`features.gmail: false`).
+- פרויקט Google Cloud: `megira-517520`. מסך ההסכמה במצב In production (13 בדצמבר), עם הרשאות זיהוי בלבד, ולכן בלי אימות. בגרסה שמוגשת Gmail והיומן כבויים (`features: { gmail: false, calendar: false }`). המשתמש בחר בזה ("דרך א'"): להגיש 1.1 בלי היומן ולהחזיר אותו אחרי אימות של Google. השלבים ב-IOS.md.
+- בנייה 10 (run 49033356636) היא בנייה להגשה. ההגשה ל-Apple רק אחרי שהמשתמש בודק ומאשר.
 - נשאר: אימות של Google ל-`calendar.readonly` (סרטון הדגמה ואימות דומיין) לפני הפצה לציבור; כספים חלק ב (צילומי מסך ו-PDF); הגשת 1.1 רק אחרי ש-1.0 אושרה ובאישור המשתמש.
 - היומנים של כל שלב ב-`.superpowers/sdd/` (לא במאגר).
 
