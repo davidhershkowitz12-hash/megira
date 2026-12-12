@@ -9,7 +9,6 @@ import * as theme from './theme.js';
 import * as quick from './quickunlock.js';
 import * as weather from './weather.js';
 import * as fin from './finance.js';
-import { readXlsx } from './xlsx.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -103,7 +102,8 @@ const ERR = {
   'apple-failed': 'ההתחברות עם Apple לא הושלמה. נסו שוב.',
   'google-failed': 'ההתחברות עם Google לא הושלמה. נסו שוב.',
   'xlsx-unsupported': 'כדי לייבא Excel צריך iOS 16.4 ומעלה. אפשר לשמור את הקובץ כ-CSV ולייבא אותו.',
-  'not-xlsx': 'קובץ Excel ישן (xls) או פגום. אפשר לשמור אותו מחדש כ-xlsx או כ-CSV.'
+  'not-xlsx': 'קובץ ה-Excel פגום או בפורמט שלא נתמך. אפשר לשמור אותו מחדש כ-xlsx או כ-CSV.',
+  'old-xls': 'קובץ Excel בפורמט הישן (xls). אפשר לשמור אותו מחדש כ-xlsx או כ-CSV ולייבא שוב.'
 };
 const errText = e => ERR[e?.message] || ERR[e?.error] || 'משהו השתבש: ' + (e?.message || e?.error || e);
 
@@ -958,7 +958,7 @@ function openAccount(id) {
     if (r !== 'save') return;
     const balance = fin.parseAmount($('#ac-bal').value), name = $('#ac-name').value.trim();
     if (!name || balance === null) return;
-    Object.assign(a, { name, category: $('#ac-cat').value, balance, balanceKind: 'balance', asOf: ymd(Date.now()), note: $('#ac-note').value.trim(), updated: Date.now() });
+    Object.assign(a, fin.editAccount(a, { name, category: $('#ac-cat').value, balance, note: $('#ac-note').value.trim() }));
     await vault.save(a);
     toast(id ? 'עודכן' : 'נשמר');
   };
@@ -967,9 +967,8 @@ function openAccount(id) {
   setTimeout(() => (id ? bal : $('#ac-name')).focus(), 30);
 }
 
-// ייבוא חשבונות: חשבון עם אותו שם ואותו סוג מתעדכן, וכל חשבון קיים מתעדכן לכל היותר פעם אחת בכל ייבוא
 async function importFinance() {
-  const files = await pickFiles('.xlsx,.csv,.txt,.json,.pdf,.png,.jpg,.jpeg,.heic,image/*,application/pdf');
+  const files = await pickFiles('.xlsx,.xls,.csv,.txt,.json,.htm,.html,.pdf,.png,.jpg,.jpeg,.heic,image/*,application/pdf');
   if (!files.length) return;
   const found = [], bad = [], notes = new Set();
   let later = 0;
@@ -977,24 +976,15 @@ async function importFinance() {
     const ext = f.name.split('.').pop().toLowerCase();
     if (/^(png|jpe?g|heic|pdf)$/.test(ext) || f.type.startsWith('image/')) { later++; continue; }
     try {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      const list = ext === 'xlsx' ? fin.readAccounts(await readXlsx(bytes.buffer), f.name)
-        : ext === 'json' ? fin.fromJSON(JSON.parse(fin.decodeText(bytes)), f.name)
-        : fin.readAccounts(fin.parseCSV(fin.decodeText(bytes)), f.name);
+      const list = await fin.accountsFromFile(f.name, new Uint8Array(await f.arrayBuffer()));
       if (list.length) found.push(...list); else bad.push(f.name);
     } catch (e) { bad.push(f.name); if (ERR[e?.message]) notes.add(ERR[e.message]); }
   }
-  const pool = items('account');
-  let added = 0, updated = 0;
-  const save = found.map(({ count, ...n }) => {
-    const i = pool.findIndex(a => a.name === n.name && a.category === n.category);
-    if (i >= 0) { updated++; return { ...pool.splice(i, 1)[0], ...n, updated: Date.now() }; }
-    added++;
-    return { id: uid(), type: 'account', ...n, note: '', created: Date.now(), source: 'finance' };
-  });
+  const { save, added, updated, older } = fin.mergeAccounts(items('account'), found, { uid });
   if (save.length) await vault.save(save);
   const parts = [];
-  if (save.length) parts.push(`נוספו ${added} חשבונות ועודכנו ${updated}. כדאי לבדוק את הסוג של כל אחד.`);
+  if (save.length) parts.push(`נוספו ${added} חשבונות ועודכנו ${updated}. כדאי לבדוק את הסוג של כל חשבון חדש.`);
+  if (older) parts.push(`${older} חשבונות לא עודכנו, כי בקובץ יש נתונים ישנים מאלה שכבר שמורים.`);
   if (bad.length) parts.push(`לא זיהינו טבלה של חשבון ב: ${bad.join(', ')}.`);
   if (later) parts.push('צילומי מסך ו-PDF עוד לא נתמכים. הם יגיעו בעדכון הבא.');
   toast([...parts, ...notes].join(' '), { label: 'הבנתי', run() {} });

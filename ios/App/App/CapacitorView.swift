@@ -80,9 +80,10 @@ public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelega
                     result["high"] = today.highTemperature.converted(to: .celsius).value
                     result["low"] = today.lowTemperature.converted(to: .celsius).value
                 }
-                await MainActor.run { self.finish(result) }
+                let payload = result // סגור שרץ במקביל לא יכול ללכוד var
+                await MainActor.run { self.finish(payload) }
             } catch {
-                await MainActor.run { self.fail("weather") }
+                await MainActor.run { self.fail("weather", error) }
             }
         }
     }
@@ -99,10 +100,10 @@ public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelega
         calls.forEach { $0.resolve(result) }
     }
 
-    private func fail(_ code: String) {
+    private func fail(_ code: String, _ error: Error? = nil) {
         let calls = pending
         pending = []
         fetching = false
-        calls.forEach { $0.reject(code, code) }
+        calls.forEach { $0.reject(error?.localizedDescription ?? code, code, error) }
     }
 }

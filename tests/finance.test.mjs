@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, classify, parseAmount, parseCSV, readStatement, readAccounts, fromJSON, summarize } from '../www/js/finance.js';
+import { CATEGORIES, classify, parseAmount, parseCSV, readStatement, readAccounts, fromJSON, summarize, mergeAccounts, parseHTMLTable, accountsFromFile, editAccount } from '../www/js/finance.js';
 
 test('categories cover the requested kinds, with loans and credit cards as debts', () => {
   const ids = CATEGORIES.map(c => c.id);
@@ -56,7 +56,7 @@ test('a bank statement gives the balance on the latest date', () => {
     ['', 'סה"כ', '5,000.00', '12,000.00', ''],
   ];
   assert.deepEqual(readStatement(rows, 'עובר_ושב.csv'),
-    { name: 'עובר ושב', category: 'checking', balance: 10500, balanceKind: 'balance', asOf: '2026-12-05', count: 3 });
+    { name: 'עובר ושב', key: 's|עובר ושב', category: 'checking', balance: 10500, balanceKind: 'balance', asOf: '2026-12-05', count: 3 });
 });
 
 test('a newest-first statement picks the newest balance of the newest day', () => {
@@ -84,7 +84,7 @@ test('a statement without a balance column sums the charges and says so', () => 
     ['', 'סה"כ לחיוב', '', '₪550.00'],
   ];
   const a = readStatement(rows, 'פירוט ויזה.xlsx');
-  assert.deepEqual(a, { name: 'פירוט ויזה', category: 'credit', balance: 550, balanceKind: 'sum', asOf: '2026-12-04', count: 2 });
+  assert.deepEqual(a, { name: 'פירוט ויזה', key: 's|פירוט ויזה', category: 'credit', balance: 550, balanceKind: 'sum', asOf: '2026-12-04', count: 2 });
 });
 
 test('Excel serial dates are understood', () => {
@@ -146,4 +146,111 @@ test('file text is read as UTF-8, or as Windows Hebrew (1255) when it is not val
   const { decodeText } = await import('../www/js/finance.js');
   assert.equal(decodeText(new Uint8Array([0xf9, 0xec, 0xe5, 0xed])), 'שלום');
   assert.equal(decodeText(new TextEncoder().encode('יתרה,1')), 'יתרה,1');
+});
+
+test('a decimal comma (European CSV) is read as a decimal point, thousands commas stay', () => {
+  assert.equal(parseAmount('10500,50'), 10500.5);
+  assert.equal(parseAmount('1.234,50'), 1234.5);
+  assert.equal(parseAmount('12,5'), 12.5);
+  assert.equal(parseAmount('1,234'), 1234);
+  assert.equal(parseAmount('1,000,000'), 1000000);
+});
+
+test('the category of a statement comes from the file name and the columns, not from a credit line above the table', () => {
+  const rows = [['מסגרת אשראי: 10,000'], ['תאריך', 'תיאור', 'חובה', 'זכות', 'יתרה'], ['01/12/2026', 'משכורת', '', '12000', '10500']];
+  assert.equal(readStatement(rows, 'export.csv').category, 'checking');
+});
+
+test('a card statement with a neutral file name is a credit card by its columns', () => {
+  const rows = [['תאריך עסקה', 'שם בית עסק', 'סכום חיוב', "מס' שובר"], ['02/12/26', 'סופר', '₪250.00', '123']];
+  assert.equal(readStatement(rows, 'export.csv').category, 'credit');
+});
+
+test('a title above the table can still name a non-debt kind', () => {
+  const rows = [['היסטוריית פעולות בביט'], ['תאריך', 'תיאור', 'סכום'], ['01/12/2026', 'העברה', '100']];
+  assert.equal(readStatement(rows, 'export.csv').category, 'bit');
+});
+
+test('"יתרת…" headers are balance columns, in statements and in holdings', () => {
+  const loan = [['תאריך', 'תיאור', 'סכום', 'יתרת קרן'], ['01/11/2026', 'תשלום', '3000', '450500'], ['01/12/2026', 'תשלום', '3000', '447500']];
+  const a = readStatement(loan, 'משכנתא.csv');
+  assert.deepEqual([a.category, a.balance, a.balanceKind], ['loan', 447500, 'balance']);
+  assert.deepEqual(readAccounts([['סוג מוצר', 'שם החברה', 'יתרת חיסכון'], ['קרן פנסיה', 'מגדל', '300,000']], 'x.xlsx').map(x => x.balance), [300000]);
+});
+
+test('a holding is named by its name and type columns only, and keyed with its account number', () => {
+  const head = ['סוג מוצר', 'שם החברה המנהלת', 'מספר חשבון', 'סטטוס', 'יתרה'];
+  const [a] = readAccounts([head, ['קרן פנסיה', 'מגדל', '555', 'פעיל', '300,000']], 'מסלקה.xlsx');
+  const [b] = readAccounts([head, ['קרן פנסיה', 'מגדל', '555', 'לא פעיל', '310,000']], 'מסלקה (1).xlsx');
+  assert.equal(a.name, 'קרן פנסיה מגדל');
+  assert.equal(a.key, b.key);
+  const [c] = readAccounts([head, ['קרן פנסיה', 'מגדל', '777', 'פעיל', '1']], 'מסלקה.xlsx');
+  assert.notEqual(a.key, c.key);
+});
+
+test('re-downloaded statements keep their key: copies, dates and export dates are ignored, account numbers are not', () => {
+  const rows = [['תאריך', 'תיאור', 'סכום'], ['01/12/2026', 'א', '1']];
+  const key = f => readStatement(rows, f).key;
+  assert.equal(key('shekel_transactions.xlsx'), key('shekel_transactions (1).xlsx'));
+  assert.equal(key('export.csv'), key('export 2.csv'));
+  assert.equal(key('תנועות_2026-12-05.csv'), key('תנועות_2026-11-30.csv'));
+  assert.equal(key('פירוט 12_2026.xlsx'), key('פירוט 11_2026.xlsx'));
+  assert.equal(key('פירוט-חיובים-20261201.csv'), key('פירוט-חיובים-20261101.csv'));
+  assert.notEqual(key('עו"ש 123456.csv'), key('עו"ש 654321.csv'));
+});
+
+let n = 0;
+const ids = () => 'id' + ++n;
+test('merging an import updates by key, keeps the name and category the user chose, and adds the rest', () => {
+  const existing = [
+    { id: 'a', type: 'account', key: 's|עובר ושב', name: 'העו"ש שלי', category: 'savings', balance: 1, balanceKind: 'balance', asOf: '2026-11-30', note: 'x', created: 1 },
+    { id: 'm', type: 'account', name: 'מזומן', category: 'cash', balance: 5, asOf: '2026-12-01', created: 1 }
+  ];
+  const found = [
+    { name: 'עובר ושב (1)', key: 's|עובר ושב', category: 'checking', balance: 10500, balanceKind: 'balance', asOf: '2026-12-05', count: 3 },
+    { name: 'מזומן', key: 'j|מזומן', category: 'cash', balance: 9, balanceKind: 'balance', asOf: null, count: 1 }
+  ];
+  const r = mergeAccounts(existing, found, { now: 7, uid: ids });
+  assert.deepEqual([r.added, r.updated, r.older], [1, 1, 0]);
+  assert.deepEqual(r.save[0], { ...existing[0], balance: 10500, balanceKind: 'balance', asOf: '2026-12-05', updated: 7 });
+  assert.equal(r.save[1].key, 'j|מזומן');
+  assert.equal(r.save[1].type, 'account');
+});
+
+test('an older file does not overwrite a newer balance, and two accounts with one key in an import stay two', () => {
+  const existing = [{ id: 'a', type: 'account', key: 'h|קרן', name: 'קרן', category: 'pension', balance: 100, asOf: '2026-12-05', created: 1 }];
+  const old = mergeAccounts(existing, [{ name: 'קרן', key: 'h|קרן', category: 'pension', balance: 90, balanceKind: 'balance', asOf: '2026-11-01', count: 1 }], { now: 1, uid: ids });
+  assert.deepEqual([old.save.length, old.older], [0, 1]);
+  const twice = mergeAccounts(existing, [
+    { name: 'קרן', key: 'h|קרן', category: 'pension', balance: 110, balanceKind: 'balance', asOf: null, count: 1 },
+    { name: 'קרן', key: 'h|קרן', category: 'pension', balance: 50, balanceKind: 'balance', asOf: null, count: 1 }
+  ], { now: 1, uid: ids });
+  assert.deepEqual([twice.updated, twice.added], [1, 1]);
+});
+
+test('HTML tables (old ".xls" exports) are read as rows', () => {
+  const html = '<html><body><table><tr><th>תאריך</th><th>סכום</th></tr><tr><td>01/12/2026</td><td><b>1,000</b>&nbsp;</td><tr><td>02/12/2026<td>5</table></body></html>';
+  assert.deepEqual(parseHTMLTable(html), [['תאריך', 'סכום'], ['01/12/2026', '1,000'], ['02/12/2026', '5']]);
+});
+
+test('files are recognized by their content: HTML, Windows-1255 CSV, JSON, and old binary xls with a clear error', async () => {
+  const enc = s => new Uint8Array([...s].map(ch => { const c = ch.charCodeAt(0); return c >= 0x5d0 && c <= 0x5ea ? 0xe0 + c - 0x5d0 : c; }));
+  const html = new TextEncoder().encode('<table><tr><td>תאריך</td><td>תיאור</td><td>יתרה</td></tr><tr><td>01/12/2026</td><td>א</td><td>70</td></tr></table>');
+  assert.equal((await accountsFromFile('תנועות.xls', html))[0].balance, 70);
+  assert.equal((await accountsFromFile('a.csv', enc('תאריך,תיאור,יתרה\n01/12/2026,א,80')))[0].balance, 80);
+  assert.equal((await accountsFromFile('a.json', new TextEncoder().encode('[{"name":"ביט","balance":3}]')))[0].category, 'bit');
+  await assert.rejects(accountsFromFile('old.xls', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0])), /old-xls/);
+});
+
+test('a fee or yield column is not taken for the balance, even when it comes first', () => {
+  const rows = [['סוג מוצר', 'שם החברה', 'דמי ניהול מצבירה', 'תשואה מצטברת', 'יתרה צבורה'], ['קרן פנסיה', 'מגדל', '0.25%', '6.1%', '300,000']];
+  assert.deepEqual(readAccounts(rows, 'x.xlsx').map(a => a.balance), [300000]);
+});
+
+test('a manual edit keeps the balance kind and date unless the amount changed', () => {
+  const a = { id: 'a', name: 'ויזה', category: 'checking', balance: 550, balanceKind: 'sum', asOf: '2026-12-04', note: '' };
+  const same = editAccount(a, { name: 'ויזה', category: 'credit', balance: 550, note: 'x' }, Date.UTC(2026, 11, 12));
+  assert.deepEqual([same.category, same.balanceKind, same.asOf, same.note], ['credit', 'sum', '2026-12-04', 'x']);
+  const moved = editAccount(a, { name: 'ויזה', category: 'credit', balance: 600, note: '' }, Date.UTC(2026, 11, 12));
+  assert.deepEqual([moved.balance, moved.balanceKind, moved.asOf], [600, 'balance', '2026-12-12']);
 });
