@@ -8,6 +8,8 @@ import { quoteFor } from './quotes.js';
 import * as theme from './theme.js';
 import * as quick from './quickunlock.js';
 import * as weather from './weather.js';
+import * as fin from './finance.js';
+import { readXlsx } from './xlsx.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -99,7 +101,9 @@ const ERR = {
   'popup_closed_by_user': 'חלון ההתחברות נסגר לפני שהסתיים.',
   'userinfo-failed': 'לא הצלחנו לקבל את פרטי החשבון מ-Google. נסו שוב.',
   'apple-failed': 'ההתחברות עם Apple לא הושלמה. נסו שוב.',
-  'google-failed': 'ההתחברות עם Google לא הושלמה. נסו שוב.'
+  'google-failed': 'ההתחברות עם Google לא הושלמה. נסו שוב.',
+  'xlsx-unsupported': 'כדי לייבא Excel צריך iOS 16.4 ומעלה. אפשר לשמור את הקובץ כ-CSV ולייבא אותו.',
+  'not-xlsx': 'קובץ Excel ישן (xls) או פגום. אפשר לשמור אותו מחדש כ-xlsx או כ-CSV.'
 };
 const errText = e => ERR[e?.message] || ERR[e?.error] || 'משהו השתבש: ' + (e?.message || e?.error || e);
 
@@ -256,13 +260,16 @@ const VIEWS = [
   { id: 'tasks', name: 'משימות', tab: 'task', type: 'task' },
   { id: 'ideas', name: 'רעיונות', tab: 'idea', type: 'idea' },
   { id: 'dreams', name: 'חלומות', tab: 'dream', type: 'dream' },
+  { id: 'finance', name: 'כספים', icon: 'wallet' },
   { sep: true },
   { id: 'inbox', name: 'תיבת קלט', icon: 'inbox' },
   { id: 'sources', name: 'מקורות', icon: 'plug' },
   { id: 'look', name: 'עיצוב', icon: 'palette' },
   { id: 'privacy', name: 'פרטיות', icon: 'lock' }
 ];
-const viewId = () => { const h = location.hash.slice(1); return VIEWS.some(v => v.id === h) ? h : 'today'; };
+// מסך הכספים מוצג רק אחרי שהמשתמש הפעיל אותו
+const shown = v => v.id !== 'finance' || (vault.isOpen() && !!vault.getSettings().finance);
+const viewId = () => { const h = location.hash.slice(1); return VIEWS.some(v => v.id === h && shown(v)) ? h : 'today'; };
 
 function startApp() {
   S.idle = Date.now();
@@ -336,10 +343,10 @@ function render() {
       dreams: items('dream').length,
       inbox: items('inbox').length
     };
-    $('#nav').innerHTML = VIEWS.map(v => v.sep ? '<span class="sep"></span>' :
+    $('#nav').innerHTML = VIEWS.filter(shown).map(v => v.sep ? '<span class="sep"></span>' :
       `<a href="#${v.id}" ${v.id === id && !S.query ? 'aria-current="page"' : ''}>${v.tab ? `<i class="tab t-${v.tab}"></i>` : ic(v.icon)}<span>${v.name}</span>${counts[v.id] ? `<span class="count">${counts[v.id]}</span>` : ''}</a>`).join('');
     const view = $('#view');
-    view.innerHTML = S.query ? vSearch() : ({ today: vToday, calendar: vCalendar, notes: vNotes, tasks: vTasks, ideas: vIdeas, dreams: vDreams, inbox: vInbox, sources: vSources, look: vLook, privacy: vPrivacy })[id]();
+    view.innerHTML = S.query ? vSearch() : ({ today: vToday, calendar: vCalendar, notes: vNotes, tasks: vTasks, ideas: vIdeas, dreams: vDreams, finance: vFinance, inbox: vInbox, sources: vSources, look: vLook, privacy: vPrivacy })[id]();
     bindView(view);
   });
 }
@@ -529,6 +536,28 @@ function vDreams() {
     ${all.length ? `<ul class="journal">${all.map(d => { const t = d.dreamDate || d.created; return `<li class="entry" data-open="${esc(d.id)}" tabindex="0"><div class="date"><b>${new Date(t).getDate()}</b><span>${esc(fmt(t, { month: 'short' }))}</span></div><div><div class="row"><h3>${esc(d.title || 'חלום')}</h3>${moodTag(d.mood)}${d.lucid ? '<span class="chip">צלול</span>' : ''}${tagChips(d)}</div>${d.body ? `<p class="body">${esc(d.body)}</p>` : ''}</div></li>`; }).join('')}</ul>` : '<div class="empty">היומן ריק. הלילה זו הזדמנות.</div>'}`;
 }
 
+// ---------- כספים ----------
+const money = n => new Intl.NumberFormat('he-IL', { style: 'currency', currency: 'ILS', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+const catOf = a => (fin.CATEGORIES.some(c => c.id === a.category) ? a.category : 'other');
+// בהלוואות ובאשראי מוצג כמה חייבים, כמספר חיובי, כמו בסיכום
+const shownBalance = a => (fin.CATEGORIES.find(c => c.id === catOf(a)).kind === 'debt' ? Math.abs(a.balance) : a.balance);
+
+function vFinance() {
+  const accts = items('account');
+  const sum = fin.summarize(accts);
+  const row = a => `<li class="item" data-acct="${esc(a.id)}" tabindex="0"><span class="badge">${ic('wallet')}</span><div><div class="t">${esc(a.name)}</div><div class="s">${a.balanceKind === 'sum' ? 'סכום התנועות בקובץ, לא יתרה · ' : ''}${a.asOf ? 'נכון ל-' + esc(fmt(new Date(a.asOf + 'T12:00').getTime(), { day: 'numeric', month: 'short', year: 'numeric' })) : 'התאריך לא צוין בקובץ'}${a.note ? ' · ' + esc(a.note) : ''}</div></div><b class="amt">${esc(money(shownBalance(a)))}</b></li>`;
+  return `<div class="head"><div><h1>כספים</h1><p class="sub">כל הכסף במקום אחד. החשבונות מיובאים מקבצים או מוזנים ידנית, ונשמרים מוצפנים רק במכשיר.</p></div><div class="row"><button class="btn" data-act="fin-import">${ic('file')} ייבוא קבצים</button><button class="btn primary" data-acct="">${ic('plus')} חשבון חדש</button></div></div>
+    <div class="dreamstats fin-stats">
+      <div class="stat"><b>${esc(money(sum.assets))}</b><span>נכסים</span></div>
+      <div class="stat"><b>${esc(money(sum.debts))}</b><span>התחייבויות</span></div>
+      <div class="stat"><b>${esc(money(sum.net))}</b><span>שווי נקי</span></div>
+    </div>
+    ${accts.length ? fin.CATEGORIES.filter(c => c.id in sum.byCategory).map(c => `<section class="panel fin-group"><div class="fin-hd"><h2>${esc(c.name)}</h2><b>${esc(money(sum.byCategory[c.id]))}</b></div>
+      <ul class="items">${accts.filter(a => catOf(a) === c.id).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)).map(row).join('')}</ul></section>`).join('')
+    : '<div class="empty">עוד אין כאן חשבונות. אפשר לייבא דף חשבון מהבנק, פירוט של כרטיס אשראי או דוח מהמסלקה הפנסיונית, או להוסיף חשבון ידנית.</div>'}
+    <p class="small muted fin-help">קבצים נתמכים: Excel ‏(xlsx), ‏CSV ו-JSON. הקבצים נקראים במכשיר ולא נשלחים לשום מקום. אחרי ייבוא כדאי לבדוק את הסוג ואת הסכום של כל חשבון. צילומי מסך ו-PDF יגיעו בעדכון הבא.</p>`;
+}
+
 function vInbox() {
   const all = items('inbox').sort((a, b) => (b.date || b.created) - (a.date || a.created));
   const srcs = [...new Set(all.map(i => i.source))];
@@ -581,6 +610,11 @@ function vSources() {
       <p class="small">כל קובץ טקסט הופך לפתק (השורה הראשונה היא הכותרת). קובץ JSON עם רשימה של פריטים (title, body, type, tags) נכנס כמו שהוא. אפשר גם לגרור קבצים לחלון.</p>
       ${priv('נקרא בדפדפן בלבד.')}
       <div class="row"><button class="btn primary" data-act="import-files">${ic('file')} בחירת קבצים</button></div></section>
+
+    <section class="panel source"><div class="hd"><span class="logo">${ic('wallet')}</span><div><h3>כספים</h3>${status(!!st.finance, st.finance ? `מופעל · ${items('account').length} חשבונות` : 'כבוי')}</div></div>
+      <p class="small">מסך שמרכז את כל הכסף לפי סוגים: עו"ש, חסכונות, קופות גמל ופנסיה, השקעות, ביט, פייבוקס, הלוואות וכרטיסי אשראי. החשבונות מיובאים מקובצי Excel, ‏CSV ו-JSON או מוזנים ידנית.</p>
+      ${priv('הקבצים נקראים במכשיר, והחשבונות נשמרים מוצפנים כמו כל השאר.')}
+      <div class="row">${st.finance ? '<a class="btn primary" href="#finance">למסך הכספים</a><button class="btn" data-act="finance-off">הסתרת המסך</button>' : '<button class="btn primary" data-act="finance-on">הפעלה</button>'}</div></section>
   </div>`;
 }
 
@@ -677,11 +711,12 @@ function bindView(v) {
   const wt = $('#wx-toggle', v);
   if (wt) wt.onchange = async () => { weather.clearCache(); await vault.saveSettings({ weather: wt.checked }); toast(wt.checked ? 'מזג האוויר יוצג במסך היום' : 'מזג האוויר כובה'); };
   v.onclick = async e => {
-    const t = e.target.closest('[data-open],[data-toggle],[data-new],[data-act],[data-tag],[data-src],[data-lane],[data-totask],[data-tonote],[data-dismiss],[data-purge],[data-totask-idea]');
+    const t = e.target.closest('[data-open],[data-toggle],[data-new],[data-act],[data-tag],[data-src],[data-lane],[data-totask],[data-tonote],[data-dismiss],[data-purge],[data-totask-idea],[data-acct]');
     if (!t || t.tagName === 'A') return;
     const d = t.dataset;
     if (d.toggle) return toggleTask(d.toggle);
     if (d.open) return openEditor(d.open);
+    if (d.acct !== undefined) return openAccount(d.acct || null);
     if (d.new) return openEditor(null, d.new);
     if (d.tag !== undefined) { S.noteTag = d.tag; return render(); }
     if (d.src) { S.inboxSrc = d.src; return render(); }
@@ -692,7 +727,10 @@ function bindView(v) {
     if (d.purge) return purge(d.purge);
     if (d.act) return act(d.act, t);
   };
-  v.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-open]')) openEditor(e.target.dataset.open); };
+  v.onkeydown = e => {
+    if (e.key === 'Enter' && e.target.matches('[data-open]')) openEditor(e.target.dataset.open);
+    if (e.key === 'Enter' && e.target.matches('li[data-acct]')) openAccount(e.target.dataset.acct);
+  };
   const look = $('.look', v);
   if (look) {
     look.onchange = e => { if (e.target.name) theme.apply(theme.save({ ...theme.load(), [e.target.name]: e.target.value })); };
@@ -821,6 +859,9 @@ async function act(name, btn) {
     case 'import-ig': return runImport(imp.importInstagram, '.json,application/json', 'פריטים מאינסטגרם');
     case 'import-ics': return runImport(imp.importICS, '.ics,text/calendar', 'אירועים');
     case 'import-keep': return runImport(imp.importKeep, '.json,application/json', 'פתקים');
+    case 'finance-on': await vault.saveSettings({ finance: true }); location.hash = '#finance'; return render();
+    case 'finance-off': await vault.saveSettings({ finance: false }); toast('מסך הכספים הוסתר. החשבונות נשארו שמורים.'); return render();
+    case 'fin-import': return importFinance();
     case 'import-files': return runImport(f => imp.importFiles(f), '.txt,.md,.markdown,.json,text/*', 'פריטים');
     case 'clear-samples': {
       const s = vault.all().filter(i => i.sample);
@@ -888,6 +929,77 @@ function promptPass(title) {
 // =====================================================
 //  עורך
 // =====================================================
+function openAccount(id) {
+  const a = id ? structuredClone(vault.get(id)) : { id: uid(), type: 'account', name: '', category: 'checking', balance: 0, balanceKind: 'balance', asOf: null, note: '', created: Date.now(), source: 'me' };
+  if (!a) return;
+  const d = $('#editor');
+  d.innerHTML = `<form method="dialog" class="dlg" id="acf">
+    <button value="save" hidden aria-hidden="true" tabindex="-1"></button>
+    <header>${ic('wallet')}<h2>${id ? 'חשבון' : 'חשבון חדש'}</h2><button class="btn icon ghost" type="button" data-close aria-label="סגירה">${ic('x')}</button></header>
+    <label class="field"><span>שם</span><input id="ac-name" value="${esc(a.name)}" placeholder="למשל עו״ש בבנק" required></label>
+    <div class="grid2">
+      <label class="field"><span>סוג</span><select id="ac-cat">${fin.CATEGORIES.map(c => `<option value="${c.id}" ${catOf(a) === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>סכום בשקלים</span><input id="ac-bal" value="${id ? esc(String(a.balance)) : ''}" placeholder="0" required autocomplete="off"></label>
+    </div>
+    <p class="small muted">בהלוואות ובכרטיסי אשראי רושמים כמה חייבים. הסכום הזה יורד מהשווי הנקי.</p>
+    <label class="field"><span>הערה</span><input id="ac-note" value="${esc(a.note || '')}"></label>
+    <footer>${id ? '<button class="btn danger" value="delete" formnovalidate>מחיקה</button>' : '<span></span>'}<div class="row"><button class="btn" value="cancel" formnovalidate>ביטול</button><button class="btn primary" value="save">שמירה</button></div></footer>
+  </form>`;
+  const bal = $('#ac-bal');
+  bal.oninput = () => bal.setCustomValidity(fin.parseAmount(bal.value) === null ? 'סכום לא תקין' : '');
+  d.onclose = async () => {
+    const r = d.returnValue;
+    d.returnValue = '';
+    if (r === 'delete') {
+      const old = vault.get(a.id);
+      await vault.remove(a.id);
+      return toast('החשבון נמחק', { label: 'ביטול', run: () => vault.save(old) });
+    }
+    if (r !== 'save') return;
+    const balance = fin.parseAmount($('#ac-bal').value), name = $('#ac-name').value.trim();
+    if (!name || balance === null) return;
+    Object.assign(a, { name, category: $('#ac-cat').value, balance, balanceKind: 'balance', asOf: ymd(Date.now()), note: $('#ac-note').value.trim(), updated: Date.now() });
+    await vault.save(a);
+    toast(id ? 'עודכן' : 'נשמר');
+  };
+  d.querySelector('[data-close]').onclick = () => d.close('cancel');
+  d.showModal();
+  setTimeout(() => (id ? bal : $('#ac-name')).focus(), 30);
+}
+
+// ייבוא חשבונות: חשבון עם אותו שם ואותו סוג מתעדכן, וכל חשבון קיים מתעדכן לכל היותר פעם אחת בכל ייבוא
+async function importFinance() {
+  const files = await pickFiles('.xlsx,.csv,.txt,.json,.pdf,.png,.jpg,.jpeg,.heic,image/*,application/pdf');
+  if (!files.length) return;
+  const found = [], bad = [], notes = new Set();
+  let later = 0;
+  for (const f of files) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (/^(png|jpe?g|heic|pdf)$/.test(ext) || f.type.startsWith('image/')) { later++; continue; }
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const list = ext === 'xlsx' ? fin.readAccounts(await readXlsx(bytes.buffer), f.name)
+        : ext === 'json' ? fin.fromJSON(JSON.parse(fin.decodeText(bytes)), f.name)
+        : fin.readAccounts(fin.parseCSV(fin.decodeText(bytes)), f.name);
+      if (list.length) found.push(...list); else bad.push(f.name);
+    } catch (e) { bad.push(f.name); if (ERR[e?.message]) notes.add(ERR[e.message]); }
+  }
+  const pool = items('account');
+  let added = 0, updated = 0;
+  const save = found.map(({ count, ...n }) => {
+    const i = pool.findIndex(a => a.name === n.name && a.category === n.category);
+    if (i >= 0) { updated++; return { ...pool.splice(i, 1)[0], ...n, updated: Date.now() }; }
+    added++;
+    return { id: uid(), type: 'account', ...n, note: '', created: Date.now(), source: 'finance' };
+  });
+  if (save.length) await vault.save(save);
+  const parts = [];
+  if (save.length) parts.push(`נוספו ${added} חשבונות ועודכנו ${updated}. כדאי לבדוק את הסוג של כל אחד.`);
+  if (bad.length) parts.push(`לא זיהינו טבלה של חשבון ב: ${bad.join(', ')}.`);
+  if (later) parts.push('צילומי מסך ו-PDF עוד לא נתמכים. הם יגיעו בעדכון הבא.');
+  toast([...parts, ...notes].join(' '), { label: 'הבנתי', run() {} });
+}
+
 function openEditor(id, type) {
   const it = id ? structuredClone(vault.get(id)) : newItem(type, '');
   if (!it) return;

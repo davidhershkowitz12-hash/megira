@@ -141,3 +141,9 @@ test('summary: debts count as amounts owed and the net subtracts them', () => {
   ]);
   assert.deepEqual(s, { byCategory: { checking: 7999.9, pension: 85000, credit: 550, loan: 450000, other: 5 }, assets: 93004.9, debts: 450550, net: -357545.1 });
 });
+
+test('file text is read as UTF-8, or as Windows Hebrew (1255) when it is not valid UTF-8', async () => {
+  const { decodeText } = await import('../www/js/finance.js');
+  assert.equal(decodeText(new Uint8Array([0xf9, 0xec, 0xe5, 0xed])), 'שלום');
+  assert.equal(decodeText(new TextEncoder().encode('יתרה,1')), 'יתרה,1');
+});

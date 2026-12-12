@@ -321,3 +321,11 @@ dialog::backdrop{background:color-mix(in srgb,#0b0e33 55%,transparent)}
 .wx-mark{display:inline-flex;align-items:center;color:var(--soft);font-size:.75rem}
 .wx-mark img{height:14px;width:auto}
 .wx-on{margin-top:8px;min-height:36px;font-size:.875rem}
+.fin-stats .stat{background:color-mix(in srgb,var(--drawer) 10%,var(--bg))}
+.fin-stats .stat b{color:var(--drawer-text,var(--drawer));font-size:clamp(1.25rem,2.4vw,1.75rem);white-space:nowrap}
+.fin-group{margin-bottom:16px}
+.fin-hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+.fin-hd h2{font-size:1.125rem;margin:0}
+.item[data-acct]{cursor:pointer}
+.item .amt{align-self:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fin-help{margin-top:16px}

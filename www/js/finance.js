@@ -180,3 +180,8 @@ export function summarize(accounts) {
   }
   return { byCategory, assets: r2(assets), debts: r2(debts), net: r2(assets - debts) };
 }
+
+// קובצי CSV מבנקים בישראל נשמרים לא פעם בקידוד Windows-1255 ולא ב-UTF-8
+export function decodeText(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1255').decode(bytes); }
+}
