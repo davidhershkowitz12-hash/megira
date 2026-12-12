@@ -62,14 +62,20 @@
 | `calendar.readonly` | Sensitive | אימות אפליקציה (כמה ימים עד שבועות) |
 | `gmail.readonly` | Restricted | אימות + בדיקת אבטחה שנתית (CASA) של גוף חיצוני |
 
-עד שהאימות מסתיים, רק משתמשי בדיקה (עד 100) יכולים לחבר Gmail ויומן, ושאר המשתמשים יראו אזהרה. **ההמלצה לגרסה 1.0:** להגיש עם התחברות Google ועם היומן, ולכבות את Gmail עד שהאימות של Google יסתיים:
+עד שהאימות מסתיים, אפליקציה שמבקשת הרשאה רגישה מציגה מסך "Google hasn't verified this app", ומוגבלת ל-100 משתמשים. לכן:
 
-```js
-// www/js/config.js
-features: { gmail: false, calendar: true }
-```
+- **גרסה 1.1 (מצב נוכחי):** התחברות Google פתוחה לכולם. מסך ההסכמה ב-`megira-517520` במצב In production, עם הרשאות זיהוי בלבד ובלי לוגו, ולכן לא נדרש אימות. היומן ו-Gmail כבויים: `features: { gmail: false, calendar: false }`.
+- **כדי להחזיר את היומן:** מגישים ל-Google בקשת אימות (הפירוט למטה). אחרי האישור מחזירים `calendar: true` ומגישים עדכון ל-Apple.
 
-אחרי האימות מחזירים ל-`true` ומגישים עדכון. בלי זה, בודק של Apple שינסה לחבר Gmail עלול לראות מסך "Google hasn't verified this app" ולדחות את האפליקציה.
+### בקשת אימות ליומן Google
+
+1. **דומיין:** ב-Google Search Console מאמתים בעלות על `davidhershkowitz12-hash.github.io` (הדומיין המורשה במסך ההסכמה). אתר של פרויקט ב-GitHub Pages לא מאפשר קובץ בשורש הדומיין, ולכן כנראה צריך מאגר אתר אישי `davidhershkowitz12-hash.github.io` עם קובץ האימות של Google.
+2. **הרשאה צרה יותר:** האפליקציה קוראת רק אירועים מהיומן הראשי (`sync.js`). לפני ההגשה כדאי לעבור מ-`calendar.readonly` ל-`calendar.events.readonly` (ב-`auth.js` וב-`privacy.html`), כי Google מבקשים את ההרשאה המצומצמת ביותר.
+3. **Data Access:** להוסיף שוב את ההרשאה ב-Google Auth Platform, ואז Verification Center ← Prepare for verification.
+4. **סרטון הדגמה ביוטיוב (לא רשום, באנגלית או עם כתוביות באנגלית):** פתיחת האפליקציה ← מקורות ← "חיבור וסנכרון" בכרטיס יומן Google ← מסך ההסכמה של Google עם שם האפליקציה וההרשאה ← האירועים שמופיעים במסך "יומן" ובמסך "היום". רצוי שבשורת הכתובת של מסך ההסכמה ייראה מזהה הלקוח.
+5. **הסבר לשימוש בהרשאה (להדביק בטופס):**
+
+> Megira is a private, local-first notebook for iOS. Only when the user taps "Connect and sync" (חיבור וסנכרון) on the Google Calendar card in the Sources screen, the app reads events from the user's primary calendar (from yesterday to 30 days ahead) and shows them in the app's Calendar and Today screens, next to the user's notes and tasks. Requests go directly from the device to the Google Calendar API. Events are stored only on the device, encrypted with AES-256-GCM using a key derived from the user's passphrase. Megira has no server: no Google user data is sent to the developer or any third party, used for advertising, or used to train AI models. The app never creates or changes calendar data, so it requests read-only access only. Use of the data complies with the Google API Services User Data Policy, including the Limited Use requirements.
 
 ## שלב 3: הגדרת הפרויקט
 
