@@ -6,7 +6,8 @@
     "configure": "node scripts/configure.mjs",
     "sync": "cap sync ios",
     "open": "cap open ios",
-    "web": "cd www && python3 -m http.server 8080"
+    "web": "cd www && python3 -m http.server 8080",
+    "test": "node --test tests/"
   },
   "private": true,
   "dependencies": {

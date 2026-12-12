@@ -4,6 +4,7 @@ import * as auth from './auth.js';
 import * as sync from './sync.js';
 import * as imp from './importers.js';
 import * as db from './db.js';
+import { quoteFor } from './quotes.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -407,7 +408,8 @@ function vToday() {
   const gm = auth.googleEnabled('gmail'), gc = auth.googleEnabled('calendar');
   return `${sampleBanner()}
   <div class="head"><div><h1>${esc(fmt(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</h1>
-    <p class="sub">${esc(greeting())}. ${todayEv.length ? `${todayEv.length} אירועים ביומן` : 'היומן פנוי היום'}, ${focus.length ? `${focus.length} משימות לפוקוס` : 'אין משימות דחופות'}${sparks ? `, ${sparks} רעיונות מחכים` : ''}.</p></div>
+    <p class="sub">${esc(greeting())}. ${todayEv.length ? `${todayEv.length} אירועים ביומן` : 'היומן פנוי היום'}, ${focus.length ? `${focus.length} משימות לפוקוס` : 'אין משימות דחופות'}${sparks ? `, ${sparks} רעיונות מחכים` : ''}.</p>
+    ${(q => `<p class="quote">“${esc(q.text)}”${q.src ? `<span>${esc(q.src)}</span>` : ''}</p>`)(quoteFor())}</div>
     ${auth.googleConfigured() && (gm || gc) ? `<button class="btn" data-act="sync-all">${ic('sync')} סנכרון ${gm && gc ? 'מייל ויומן' : gm ? 'מייל' : 'יומן'}</button>` : ''}</div>
   <div class="today">
     <section class="panel"><h2>${ic('cal')} היום ביומן <a class="more" href="#calendar">כל השבועות</a></h2>

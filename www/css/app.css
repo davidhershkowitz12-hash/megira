@@ -302,3 +302,5 @@ dialog::backdrop{background:color-mix(in srgb,#0b0e33 55%,transparent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 .gate-art .cardup{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.quote{margin-top:10px;font:500 17px/1.45 var(--disp);color:var(--soft);text-wrap:balance}
+.quote span{display:block;margin-top:2px;font:13px var(--text)}
