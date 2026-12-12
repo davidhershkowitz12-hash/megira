@@ -994,5 +994,6 @@ async function boot() {
   else showGate();
 }
 theme.apply(theme.load());
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => theme.apply(theme.load())); // פס הסטטוס במצב "לפי המכשיר"
 boot();
 }

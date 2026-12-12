@@ -17,7 +17,7 @@ const fakeEl = () => {
     style: { setProperty: (k, v) => props.set(k, v), removeProperty: k => props.delete(k) }
   };
 };
-const VARS = ['--drawer', '--drawer-deep', '--drawer-dim', '--task', '--drawer-ink'];
+const VARS = ['--drawer', '--drawer-deep', '--drawer-dim', '--task', '--drawer-ink', '--drawer-text', '--task-ink'];
 
 test('normalize replaces every invalid field with its default', () => {
   assert.deepEqual(normalize({ mode: 'x', accent: 'red', font: 'comic', size: 'xl' }), DEFAULTS);
@@ -77,4 +77,52 @@ test('apply with the defaults removes every variable and the mode attribute', ()
   apply(DEFAULTS, el);
   for (const v of VARS) assert.ok(!el.props.has(v), v);
   assert.ok(!('theme' in el.attrs));
+});
+
+// --- ניגודיות: כל צבע מובנה, בשני המצבים ---
+import { statusStyle } from '../www/js/theme.js';
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lum = h => {
+  const [r, g, b] = rgb(h).map(c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (x, y) => { const [a, b] = [lum(x), lum(y)].sort((p, q) => q - p); return (a + 0.05) / (b + 0.05); };
+// light-dark(#aaaaaa, #bbbbbb) → [light, dark]
+const pair = v => { const m = /^light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)$/.exec(v); assert.ok(m, `not a hex pair: ${v}`); return [m[1], m[2]]; };
+const BG = ['#ffffff', '#0c0e22'];
+const ACCENTS = [...PRESETS.map(p => p.color), '#ffcf3a'];
+
+for (const accent of ACCENTS) {
+  test(`${accent}: nav text, hover, accent text and checkmark stay readable in both modes`, () => {
+    const el = fakeEl();
+    apply({ ...DEFAULTS, accent }, el);
+    const [drawer, deep, ink, dim, text, task, taskInk] = ['--drawer', '--drawer-deep', '--drawer-ink', '--drawer-dim', '--drawer-text', '--task', '--task-ink'].map(v => pair(el.props.get(v)));
+    for (const i of [0, 1]) {
+      const mode = i ? 'dark' : 'light';
+      assert.ok(ratio(ink[i], drawer[i]) >= 4.5, `${mode} nav ${ratio(ink[i], drawer[i]).toFixed(2)}`);
+      assert.ok(ratio(dim[i], drawer[i]) >= 4.5, `${mode} nav labels ${ratio(dim[i], drawer[i]).toFixed(2)}`);
+      assert.ok(ratio(ink[i], deep[i]) >= 4.5, `${mode} hover ${ratio(ink[i], deep[i]).toFixed(2)}`);
+      assert.ok(ratio(text[i], BG[i]) >= 4.5, `${mode} accent text ${ratio(text[i], BG[i]).toFixed(2)}`);
+      assert.ok(ratio(taskInk[i], task[i]) >= 3, `${mode} checkmark ${ratio(taskInk[i], task[i]).toFixed(2)}`);
+    }
+  });
+}
+
+test('status bar text follows the nav strip ink', () => {
+  assert.equal(statusStyle(DEFAULTS, false), 'DARK');
+  assert.equal(statusStyle({ ...DEFAULTS, accent: '#ffcf3a' }, false), 'LIGHT');
+  assert.equal(statusStyle({ ...DEFAULTS, accent: '#e8590c' }, true), 'DARK');
+  assert.equal(statusStyle({ ...DEFAULTS, mode: 'light', accent: '#e8590c' }, true), 'LIGHT');
+  assert.equal(statusStyle({ ...DEFAULTS, mode: 'dark', accent: '#e8590c' }, false), 'DARK');
+});
+
+test('load and save survive a browser that throws on localStorage itself', () => {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    assert.deepEqual(load(), DEFAULTS);
+    assert.deepEqual(save({ mode: 'dark' }), { ...DEFAULTS, mode: 'dark' });
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'localStorage', desc); else delete globalThis.localStorage;
+  }
 });
