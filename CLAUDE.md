@@ -33,6 +33,9 @@
 
 ## גרסה 1.1 (ענף version-1.1, 12 בדצמבר 2026)
 
+- **גרסה 1.0 אושרה ושוחררה לחנות ב-12 בדצמבר 2026** (174 מדינות).
+- בנייה 8 של 1.1 (בלי Google) ובנייה 9 (עם Google) הועלו לטסטפלייט, קבוצה "צוות".
+
 - נוסף: משפט יומי, עיצוב אישי, Face ID וביטול נעילה, מזג אוויר (WeatherKit), כספים (ייבוא Excel/CSV/JSON/HTML וסיווג), התחברות Google ויומן Google לקריאה.
 - WeatherKit מופעל ב-App ID ‏(Capabilities ו-App Services). גרסת iOS מינימלית 17.5.
 - פרויקט Google Cloud: `megira-517520`, מסך הסכמה חיצוני במצב Testing, משתמש בדיקה אחד. Gmail כבוי (`features.gmail: false`).
