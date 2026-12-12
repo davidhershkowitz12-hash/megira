@@ -316,3 +316,4 @@ dialog::backdrop{background:color-mix(in srgb,#0b0e33 55%,transparent)}
 .swatches label:has(input:checked) i{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--ink)}
 .swatches input:focus-visible+i{outline:2px solid var(--ink);outline-offset:5px}
 .swatches input[type=color]{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+#quick [hidden]{display:none}

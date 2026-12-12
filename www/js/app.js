@@ -6,6 +6,7 @@ import * as imp from './importers.js';
 import * as db from './db.js';
 import { quoteFor } from './quotes.js';
 import * as theme from './theme.js';
+import * as quick from './quickunlock.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -182,10 +183,11 @@ function strength(p) {
   return s;
 }
 
-async function showUnlock(identity) {
+async function showUnlock(identity, auto = true) {
   S.identity = identity;
   const exists = await vault.exists(identity.vaultId);
   const who = identity.email ? `מחובר/ת בתור ${identity.email}` : identity.provider === 'local' ? 'כספת מקומית' : 'כספת שמורה במכשיר';
+  const qm = exists && quick.plugin() ? quick.mode(identity.vaultId) : 'password';
   root.innerHTML = `
   <main class="gate">
     <div class="gate-art">${DRAWER_ART}</div>
@@ -194,18 +196,25 @@ async function showUnlock(identity) {
       <h1>${exists ? 'פתיחת המגירה' : 'בחירת סיסמה למגירה'}</h1>
       <p class="lead">${esc(who)}. ${exists ? 'הקלידו את הסיסמה כדי לפענח את המידע במכשיר.' : 'הסיסמה יוצרת את מפתח ההצפנה. היא לא נשלחת לשום מקום.'}</p>
       <form id="uf" class="providers" autocomplete="off">
-        <label class="field"><span>סיסמה</span><input type="password" id="p1" required minlength="${exists ? 1 : 8}" autocomplete="${exists ? 'current-password' : 'new-password'}" autofocus></label>
+        <label class="field"><span>סיסמה</span><input type="password" id="p1" required minlength="${exists ? 1 : 8}" autocomplete="${exists ? 'current-password' : 'new-password'}" ${qm === 'password' ? 'autofocus' : ''}></label>
         ${exists ? '' : `<div class="meter"><i id="meter"></i></div>
         <label class="field"><span>שוב, לאימות</span><input type="password" id="p2" required autocomplete="new-password"></label>
         <label class="toggle"><input type="checkbox" id="sample" checked> להתחיל עם תוכן לדוגמה (אפשר למחוק בלחיצה)</label>
         <p class="note-warn">אין שחזור סיסמה, כי אף אחד מלבדך לא מחזיק את המפתח. שמרו אותה במנהל סיסמאות, ומדי פעם הורידו גיבוי מוצפן.</p>`}
         <button class="btn primary" id="ub">${exists ? 'פתיחה' : 'יצירת המגירה'}</button>
+        ${qm === 'password' ? '' : `<button class="btn" type="button" id="qb">${qm === 'faceid' ? 'פתיחה עם Face ID' : 'פתיחה בלי סיסמה'}</button>`}
         <button class="btn ghost" type="button" id="back">חזרה</button>
       </form>
       <p class="err" id="uerr"></p>
     </section>
   </main>`;
   $('#back').onclick = () => showGate();
+  const quickOpen = async () => {
+    const r = await quick.tryUnlock(identity.vaultId, { bio: quick.plugin(), vault });
+    if (r === 'ok') return startApp();
+    if (r === 'reset') { $('#uerr').textContent = 'הפתיחה המהירה בוטלה. הקלידו את הסיסמה, ואפשר להפעיל אותה מחדש במסך הפרטיות.'; $('#qb')?.remove(); $('#p1').focus(); }
+  };
+  if ($('#qb')) { $('#qb').onclick = quickOpen; if (auto) quickOpen(); }
   const p1 = $('#p1');
   if (!exists) p1.oninput = () => { const s = strength(p1.value); const m = $('#meter'); m.style.width = s * 25 + '%'; m.style.background = s >= 3 ? 'var(--ok)' : s === 2 ? 'var(--note)' : 'var(--warn)'; };
   $('#uf').onsubmit = async e => {
@@ -569,6 +578,7 @@ function vSources() {
 function vPrivacy() {
   const st = vault.getSettings();
   const m = vault.current();
+  const qm = quick.plugin() ? quick.mode(m.id) : 'password';
   const provName = { google: 'Google', apple: 'Apple', local: 'ללא חשבון' }[m.provider];
   return `<div class="head"><div><h1>פרטיות ואבטחה</h1><p class="sub">מה נשמר, איפה, ומי יכול לקרוא אותו. התשובה הקצרה: רק את/ה, במכשיר הזה.</p></div><button class="btn primary" data-act="lock">${ic('lock')} נעילה עכשיו</button></div>
   <div class="privacy">
@@ -578,7 +588,7 @@ function vPrivacy() {
         <tbody>
           <tr><td>פתקים, משימות, רעיונות, חלומות</td><td>הדפדפן הזה (IndexedDB)</td><td class="yes">כן, AES-256-GCM</td></tr>
           <tr><td>מיילים, אירועים, אינסטגרם שיובאו</td><td>הדפדפן הזה</td><td class="yes">כן</td></tr>
-          <tr><td>הסיסמה ומפתח ההצפנה</td><td>בזיכרון בלבד, כשהמגירה פתוחה</td><td>לא נשמרים בכלל</td></tr>
+          <tr><td>הסיסמה ומפתח ההצפנה</td><td>${qm === 'password' ? 'בזיכרון בלבד, כשהמגירה פתוחה' : qm === 'faceid' ? 'הסיסמה ב-Keychain של ה-iPhone, נפתחת רק ב-Face ID' : 'הסיסמה ב-Keychain של ה-iPhone, בלי נעילה'}</td>${qm === 'password' ? '<td>לא נשמרים בכלל</td>' : '<td class="yes">כן, על ידי iOS</td>'}</tr>
           <tr><td>הרשאת Google</td><td>בזיכרון בלבד, קריאה בלבד</td><td>נמחקת בנעילה</td></tr>
           <tr><td>המייל או השם שלך</td><td>רק בתוך הכספת המוצפנת</td><td class="yes">כן</td></tr>
           <tr><td>שרתים שלנו</td><td>אין. האפליקציה היא קבצים סטטיים</td><td>–</td></tr>
@@ -586,7 +596,16 @@ function vPrivacy() {
       <p class="small muted" style="margin-top:12px">חשבון: ${esc(provName)}. מפתח נגזר עם PBKDF2-SHA256, ${Number(m.iterations).toLocaleString('he-IL')} סבבים. הגופנים נטענים מהאתר עצמו, בלי פנייה ל-Google Fonts, ומדיניות אבטחה (CSP) חוסמת כל פנייה לכתובת שאינה Google או Apple.</p>
     </section>
     <div style="display:grid;gap:20px">
-      <section class="panel"><h2>נעילה אוטומטית</h2>
+      ${quick.plugin() ? `<section class="panel" id="quick"><h2>פתיחה מהירה</h2>
+        <div class="seg">${[['password', 'סיסמה בכל פתיחה'], ['faceid', 'Face ID'], ['open', 'בלי נעילה']].map(([k, label]) => `<label${k === 'faceid' && qm !== 'faceid' ? ' id="q-face" hidden' : ''}><input type="radio" name="qmode" value="${k}" ${qm === k ? 'checked' : ''}>${label}</label>`).join('')}</div>
+        <p class="small muted" id="q-note" style="margin-top:12px"></p>
+        <form id="qf" class="field" style="gap:10px;margin-top:12px" hidden>
+          <input type="password" id="q-pass" placeholder="הסיסמה הנוכחית, לאישור" required autocomplete="current-password">
+          <button class="btn primary">הפעלה</button>
+        </form>
+        <p class="err" id="q-err"></p>
+      </section>` : ''}
+      <section class="panel"${qm === 'open' ? ' hidden' : ''}><h2>נעילה אוטומטית</h2>
         <label class="field"><span>לנעול אחרי חוסר פעילות של</span><select id="autolock">${[5, 15, 30, 60, 0].map(v => `<option value="${v}" ${Number(st.autoLockMin) === v ? 'selected' : ''}>${v ? v + ' דקות' : 'אף פעם'}</option>`).join('')}</select></label>
       </section>
       <section class="panel"><h2>גיבוי</h2>
@@ -660,6 +679,31 @@ function bindView(v) {
       $$('input[name=accent]', v).forEach(r => { r.checked = false; });
     };
   }
+  const qp = $('#quick', v);
+  if (qp) {
+    const id = vault.current().id, bio = quick.plugin();
+    const NOTE = {
+      password: 'בכל פתיחה מקלידים את הסיסמה. זו האפשרות הבטוחה ביותר.',
+      faceid: 'הסיסמה נשמרת ב-Keychain של ה-iPhone ונפתחת רק אחרי Face ID. אם יתווספו פנים חדשות ל-Face ID, תצטרכו להקליד את הסיסמה פעם אחת ולהפעיל מחדש.',
+      open: 'המגירה תיפתח בלי סיסמה, וכל מי שמחזיק את הטלפון כשהוא פתוח יוכל לקרוא אותה. הסיסמה נשמרת ב-Keychain של ה-iPhone. עדיין צריך אותה לשחזור מגיבוי.'
+    };
+    const show = k => { $('#q-note', v).textContent = NOTE[k]; $('#qf', v).hidden = k === quick.mode(id); $('#q-err', v).textContent = ''; };
+    show(quick.mode(id));
+    if ($('#q-face', v)) quick.faceIdAvailable(bio).then(ok => { $('#q-face', v).hidden = !ok; });
+    qp.onchange = async e => {
+      if (e.target.name !== 'qmode') return;
+      if (e.target.value === 'password') { await quick.disable(id, { bio }); toast('מעכשיו המגירה תיפתח בסיסמה'); return render(); }
+      show(e.target.value);
+      $('#q-pass', v).focus();
+    };
+    $('#qf', v).onsubmit = async e => {
+      e.preventDefault();
+      const k = $('input[name=qmode]:checked', v).value, pass = $('#q-pass', v).value;
+      if (!(await vault.verifyPassphrase(pass))) { $('#q-err', v).textContent = 'הסיסמה לא נכונה.'; return; }
+      try { await quick.enable(id, k, pass, { bio }); toast(k === 'faceid' ? 'Face ID הופעל' : 'המגירה תיפתח בלי סיסמה'); render(); }
+      catch (x) { $('#q-err', v).textContent = errText(x); }
+    };
+  }
   const al = $('#autolock', v);
   if (al) al.onchange = () => vault.saveSettings({ autoLockMin: Number(al.value) }).then(() => toast('נשמר'));
   const cpf = $('#cpf', v);
@@ -667,7 +711,13 @@ function bindView(v) {
     e.preventDefault();
     const err = $('#cp-err');
     err.textContent = '';
-    try { await vault.changePassphrase($('#cp-old').value, $('#cp-new').value); cpf.reset(); toast('הסיסמה הוחלפה והמגירה הוצפנה מחדש'); }
+    try {
+      const np = $('#cp-new').value, id = vault.current().id;
+      await vault.changePassphrase($('#cp-old').value, np);
+      if (quick.mode(id) !== 'password' && quick.plugin()) await quick.enable(id, quick.mode(id), np, { bio: quick.plugin() });
+      cpf.reset();
+      toast('הסיסמה הוחלפה והמגירה הוצפנה מחדש');
+    }
     catch (x) { err.textContent = x.message === 'bad-pass' ? 'הסיסמה הנוכחית לא נכונה.' : errText(x); }
   };
 }
@@ -793,6 +843,7 @@ async function act(name, btn) {
     case 'destroy': {
       if (!(await ask('למחוק את כל המגירה?', 'כל הפתקים, המשימות, הרעיונות, החלומות והפריטים המיובאים יימחקו מהמכשיר הזה לצמיתות.', 'מחיקה לצמיתות', true))) return;
       auth.forgetGoogle();
+      await quick.disable(vault.current().id, { bio: quick.plugin() });
       await vault.destroy();
       return showGate('המגירה נמחקה מהמכשיר.');
     }
@@ -870,11 +921,11 @@ function lockNow() {
   $('#editor').open && $('#editor').close();
   const id = S.identity;
   vault.lock();
-  if (id) showUnlock(id); else showGate();
+  if (id) showUnlock(id, false); else showGate();
 }
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { S.idle = Date.now(); }, { passive: true, capture: true }));
 setInterval(() => {
-  if (!vault.isOpen()) return;
+  if (!vault.isOpen() || quick.mode(vault.current().id) === 'open') return;
   const min = Number(vault.getSettings().autoLockMin);
   if (min && Date.now() - S.idle > min * 60000) { lockNow(); toast('המגירה ננעלה אחרי חוסר פעילות'); }
 }, 20000);
@@ -936,6 +987,12 @@ async function seed() {
 }
 
 // =====================================================
+// בהפעלה: אם יש כספת אחת עם פתיחה מהירה, הולכים ישר אליה
+async function boot() {
+  const qv = quick.plugin() ? (await db.listVaults()).filter(x => quick.mode(x.id) !== 'password') : [];
+  if (qv.length === 1) showUnlock({ provider: qv[0].provider, vaultId: qv[0].id, name: '', email: '' });
+  else showGate();
+}
 theme.apply(theme.load());
-showGate();
+boot();
 }

@@ -16,6 +16,7 @@
     "@capacitor/ios": "^9.1.1",
     "@capacitor/share": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
+    "@capgo/capacitor-native-biometric": "^9.0.0",
     "@capgo/capacitor-social-login": "^9.0.2"
   },
   "devDependencies": {

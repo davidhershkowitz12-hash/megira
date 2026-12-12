@@ -63,5 +63,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>מגירה משתמשת ב-Face ID כדי לפתוח את המגירה בלי להקליד סיסמה.</string>
 </dict>
 </plist>
