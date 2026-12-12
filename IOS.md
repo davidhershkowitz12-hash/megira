@@ -24,7 +24,7 @@
 
 ## מה כבר מוכן בפרויקט
 
-- פרויקט Xcode (Capacitor 9, ‏Swift Package Manager, ‏iOS 16 ומעלה, iPhone בלבד, תצוגה לאורך).
+- פרויקט Xcode (Capacitor 9, ‏Swift Package Manager, ‏iOS 17.5 ומעלה, iPhone בלבד, תצוגה לאורך).
 - התחברות טבעית: Sign in with Apple (כבר מופעל ב-entitlements) ו-Google Sign-In.
 - `PrivacyInfo.xcprivacy`: בלי מעקב ובלי איסוף מידע, עם הצהרה על APIs רגישים.
 - `ITSAppUsesNonExemptEncryption = NO`, אז אין שאלון הצפנה בכל העלאה.
