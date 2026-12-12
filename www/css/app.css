@@ -307,3 +307,12 @@ dialog::backdrop{background:color-mix(in srgb,#0b0e33 55%,transparent)}
 .gate-art .cardup{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 .quote{margin-top:10px;font:500 17px/1.45 var(--disp);color:var(--soft);text-wrap:balance}
 .quote span{display:block;margin-top:2px;font:13px var(--text)}
+.look{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.look h2{margin-bottom:12px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.swatches label{display:grid;justify-items:center;gap:4px;font-size:13px;cursor:pointer;position:relative}
+.swatches input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.swatches i{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line)}
+.swatches label:has(input:checked) i{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--ink)}
+.swatches input:focus-visible+i{outline:2px solid var(--ink);outline-offset:5px}
+.swatches input[type=color]{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}

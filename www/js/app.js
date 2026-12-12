@@ -5,6 +5,7 @@ import * as sync from './sync.js';
 import * as imp from './importers.js';
 import * as db from './db.js';
 import { quoteFor } from './quotes.js';
+import * as theme from './theme.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -247,6 +248,7 @@ const VIEWS = [
   { sep: true },
   { id: 'inbox', name: 'תיבת קלט', icon: 'inbox' },
   { id: 'sources', name: 'מקורות', icon: 'plug' },
+  { id: 'look', name: 'עיצוב', icon: 'palette' },
   { id: 'privacy', name: 'פרטיות', icon: 'lock' }
 ];
 const viewId = () => { const h = location.hash.slice(1); return VIEWS.some(v => v.id === h) ? h : 'today'; };
@@ -326,7 +328,7 @@ function render() {
     $('#nav').innerHTML = VIEWS.map(v => v.sep ? '<span class="sep"></span>' :
       `<a href="#${v.id}" ${v.id === id && !S.query ? 'aria-current="page"' : ''}>${v.tab ? `<i class="tab t-${v.tab}"></i>` : ic(v.icon)}<span>${v.name}</span>${counts[v.id] ? `<span class="count">${counts[v.id]}</span>` : ''}</a>`).join('');
     const view = $('#view');
-    view.innerHTML = S.query ? vSearch() : ({ today: vToday, calendar: vCalendar, notes: vNotes, tasks: vTasks, ideas: vIdeas, dreams: vDreams, inbox: vInbox, sources: vSources, privacy: vPrivacy })[id]();
+    view.innerHTML = S.query ? vSearch() : ({ today: vToday, calendar: vCalendar, notes: vNotes, tasks: vTasks, ideas: vIdeas, dreams: vDreams, inbox: vInbox, sources: vSources, look: vLook, privacy: vPrivacy })[id]();
     bindView(view);
   });
 }
@@ -409,7 +411,7 @@ function vToday() {
   return `${sampleBanner()}
   <div class="head"><div><h1>${esc(fmt(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</h1>
     <p class="sub">${esc(greeting())}. ${todayEv.length ? `${todayEv.length} אירועים ביומן` : 'היומן פנוי היום'}, ${focus.length ? `${focus.length} משימות לפוקוס` : 'אין משימות דחופות'}${sparks ? `, ${sparks} רעיונות מחכים` : ''}.</p>
-    ${(q => `<p class="quote">“${esc(q.text)}”${q.src ? `<span>${esc(q.src)}</span>` : ''}</p>`)(quoteFor())}</div>
+    ${(q => `<p class="quote">"${esc(q.text)}"${q.src ? `<span>${esc(q.src)}</span>` : ''}</p>`)(quoteFor())}</div>
     ${auth.googleConfigured() && (gm || gc) ? `<button class="btn" data-act="sync-all">${ic('sync')} סנכרון ${gm && gc ? 'מייל ויומן' : gm ? 'מייל' : 'יומן'}</button>` : ''}</div>
   <div class="today">
     <section class="panel"><h2>${ic('cal')} היום ביומן <a class="more" href="#calendar">כל השבועות</a></h2>
@@ -607,6 +609,19 @@ function vPrivacy() {
   </div>`;
 }
 
+function vLook() {
+  const t = theme.load();
+  const seg = (name, opts) => `<div class="seg">${opts.map(([v, label, style]) => `<label${style ? ` style="${style}"` : ''}><input type="radio" name="${name}" value="${v}" ${t[name] === v ? 'checked' : ''}>${label}</label>`).join('')}</div>`;
+  const cur = t.accent || theme.PRESETS[0].color;
+  return `<div class="head"><div><h1>עיצוב</h1><p class="sub">הבחירות נשמרות במכשיר הזה וחלות גם על מסך הכניסה.</p></div><button class="btn" data-act="theme-reset">חזרה לעיצוב המקורי</button></div>
+  <div class="look">
+    <section class="panel"><h2>מצב תצוגה</h2>${seg('mode', [['system', 'לפי המכשיר'], ['light', 'בהיר'], ['dark', 'כהה']])}</section>
+    <section class="panel"><h2>צבע ראשי</h2><div class="swatches">${theme.PRESETS.map(p => `<label><input type="radio" name="accent" value="${p.color}" ${cur === p.color ? 'checked' : ''}><i style="background:${p.color}"></i><span>${p.name}</span></label>`).join('')}<label><input type="color" id="accent-free" value="${cur}"><span>צבע משלך</span></label></div></section>
+    <section class="panel"><h2>גופן</h2>${seg('font', [['assistant', 'אסיסטנט', 'font-family:Assistant'], ['rubik', 'רוביק', 'font-family:Rubik']])}</section>
+    <section class="panel"><h2>גודל טקסט</h2>${seg('size', [['s', 'קטן'], ['m', 'רגיל'], ['l', 'גדול']])}</section>
+  </div>`;
+}
+
 function vSearch() {
   const q = S.query.toLowerCase();
   const hits = vault.all().filter(i => [i.title, i.body, i.from, i.location, ...(i.tags || [])].some(f => f && String(f).toLowerCase().includes(q)))
@@ -637,6 +652,14 @@ function bindView(v) {
     if (d.act) return act(d.act, t);
   };
   v.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-open]')) openEditor(e.target.dataset.open); };
+  const look = $('.look', v);
+  if (look) {
+    look.onchange = e => { if (e.target.name) theme.apply(theme.save({ ...theme.load(), [e.target.name]: e.target.value })); };
+    $('#accent-free', v).oninput = e => {
+      theme.apply(theme.save({ ...theme.load(), accent: e.target.value }));
+      $$('input[name=accent]', v).forEach(r => { r.checked = false; });
+    };
+  }
   const al = $('#autolock', v);
   if (al) al.onchange = () => vault.saveSettings({ autoLockMin: Number(al.value) }).then(() => toast('נשמר'));
   const cpf = $('#cpf', v);
@@ -706,6 +729,7 @@ async function act(name, btn) {
     try { const n = await fn(); toast(ok(n)); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
   };
   switch (name) {
+    case 'theme-reset': theme.apply(theme.save(theme.DEFAULTS)); return render();
     case 'sync-gmail': return busy(() => sync.syncGmail(), n => `סונכרנו ${n} מיילים`);
     case 'sync-cal': return busy(() => sync.syncCalendar(), n => `סונכרנו ${n} אירועים`);
     case 'sync-all': return busy(async () => {
@@ -912,5 +936,6 @@ async function seed() {
 }
 
 // =====================================================
+theme.apply(theme.load());
 showGate();
 }
