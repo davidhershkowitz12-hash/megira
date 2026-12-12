@@ -161,7 +161,7 @@ async function showGate(msg = '') {
       ${vaults.length ? `<div class="vaults"><span class="muted small">כספות שכבר שמורות במכשיר הזה:</span>${vaults.map(v => `<button data-v="${esc(v.id)}" data-p="${esc(v.provider)}"><span>${ic(v.provider === 'google' ? 'google' : v.provider === 'apple' ? 'apple' : 'lock')} כספת ${esc(provName[v.provider] || '')}</span><span class="muted small">נוצרה ${esc(fmt(v.created, { day: 'numeric', month: 'short', year: 'numeric' }))}</span></button>`).join('')}</div>` : ''}
       <ul class="promise">
         <li>${ic('lock')} ההצפנה קורית בדפדפן (AES-256). אין לנו שרת, ואין עותק של המידע אצל אף אחד.</li>
-        <li>${ic('lock')} Google ו-Apple רק מזהים אותך. הגישה ${auth.googleEnabled('gmail') ? 'למייל וליומן' : 'ליומן'} היא לקריאה בלבד ונמחקת בנעילה.</li>
+        <li>${ic('lock')} Google ו-Apple רק מזהים אותך.${(r => r ? ` הגישה ${r} היא לקריאה בלבד ונמחקת בנעילה.` : '')([auth.googleEnabled('gmail') && 'למייל', auth.googleEnabled('calendar') && 'ליומן'].filter(Boolean).join(' ו'))}</li>
         <li>${ic('lock')} בלי פרסומות, בלי מעקב ובלי אנליטיקס.</li>
       </ul>
       ${persistent ? '' : '<p class="note-warn">הדפדפן לא מאפשר שמירה קבועה כאן (אולי מצב גלישה פרטית). אפשר לנסות, אבל המידע יימחק כשהלשונית תיסגר.</p>'}
