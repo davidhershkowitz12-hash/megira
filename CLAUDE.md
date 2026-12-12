@@ -31,6 +31,14 @@
 2. אחרי אישור: לשחרר ידנית ב-App Store Connect (הגרסה מוגדרת "Manually release").
 3. בהמשך: מזהה iOS של Google ← `npm run configure -- --google-ios-client-id …`. ‏Gmail דורש אימות של Google (‏CASA) לפני שפותחים אותו לציבור, ראו IOS.md.
 
+## גרסה 1.1 (ענף version-1.1, 12 בדצמבר 2026)
+
+- נוסף: משפט יומי, עיצוב אישי, Face ID וביטול נעילה, מזג אוויר (WeatherKit), כספים (ייבוא Excel/CSV/JSON/HTML וסיווג), התחברות Google ויומן Google לקריאה.
+- WeatherKit מופעל ב-App ID ‏(Capabilities ו-App Services). גרסת iOS מינימלית 17.5.
+- פרויקט Google Cloud: `megira-517520`, מסך הסכמה חיצוני במצב Testing, משתמש בדיקה אחד. Gmail כבוי (`features.gmail: false`).
+- נשאר: אימות של Google ל-`calendar.readonly` (סרטון הדגמה ואימות דומיין) לפני הפצה לציבור; כספים חלק ב (צילומי מסך ו-PDF); הגשת 1.1 רק אחרי ש-1.0 אושרה ובאישור המשתמש.
+- היומנים של כל שלב ב-`.superpowers/sdd/` (לא במאגר).
+
 ## פקודות
 
 ```bash
