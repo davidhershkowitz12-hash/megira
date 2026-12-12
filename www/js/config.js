@@ -11,8 +11,8 @@ export const CONFIG = {
 
   // ---- אפליקציית iOS ----
   // Google Cloud Console → Credentials → OAuth client ID (iOS), עם ה-Bundle ID של האפליקציה
-  googleIosClientId: '',
+  googleIosClientId: '1082624707371-499l77sv7mp9l9sqlmjd5730i5q8gcj1.apps.googleusercontent.com',
 
   // אילו חיבורי Google מוצגים. Gmail דורש אימות מיוחד של Google לפני הפצה לציבור (ראו IOS.md).
-  features: { gmail: true, calendar: true }
+  features: { gmail: false, calendar: true }
 };
