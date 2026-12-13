@@ -11,7 +11,7 @@ async function gfetch(url, scope) {
   return r.json();
 }
 
-function mergeImported(list) {
+export function mergeImported(list) {
   const dismissed = new Set(vault.getSettings().dismissed || []);
   const out = [];
   for (const it of list) {

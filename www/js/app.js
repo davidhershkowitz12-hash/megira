@@ -9,6 +9,7 @@ import * as theme from './theme.js';
 import * as quick from './quickunlock.js';
 import * as weather from './weather.js';
 import * as fin from './finance.js';
+import * as dcal from './devicecal.js';
 
 {
 const $ = (s, r = document) => r.querySelector(s);
@@ -27,6 +28,7 @@ const TYPES = {
 const SOURCES = {
   gmail: { name: 'Gmail', icon: 'mail' },
   gcal: { name: 'יומן Google', icon: 'cal' },
+  dcal: { name: 'יומן האייפון', icon: 'cal' },
   instagram: { name: 'אינסטגרם', icon: 'insta' },
   ics: { name: 'יומן מקובץ', icon: 'cal' },
   keep: { name: 'Google Keep', icon: 'note' },
@@ -311,6 +313,15 @@ function startApp() {
   };
   $('#q').oninput = e => { S.query = e.target.value.trim(); render(); };
   render();
+  autoDeviceCal();
+}
+
+const syncDeviceCal = () => dcal.sync({ plugin: dcal.plugin(), vault, merge: sync.mergeImported });
+
+// סנכרון שקט של יומן האייפון בפתיחה ובחזרה לאפליקציה. שגיאה מוצגת רק בסנכרון ידני.
+async function autoDeviceCal() {
+  if (!vault.isOpen() || !dcal.plugin() || !dcal.due(vault.getSettings())) return;
+  try { await syncDeviceCal(); } catch { /* ההרשאה בוטלה או שהיומן לא זמין */ }
 }
 
 function newItem(type, text) {
@@ -590,6 +601,11 @@ function vSources() {
       ${priv('קריאה בלבד. המגירה לא יכולה ליצור, לשנות או למחוק אירועים.')}${gNote}
       <div class="row"><button class="btn primary" data-act="sync-cal" ${gOK ? '' : 'disabled'}>${ic('sync')} ${st.lastCalendar ? 'סנכרון עכשיו' : 'חיבור וסנכרון'}</button>${cnt('gcal') ? '<button class="btn danger sm" data-purge="gcal">מחיקת האירועים</button>' : ''}</div></section>` : ''}
 
+    ${dcal.plugin() ? `<section class="panel source"><div class="hd"><span class="logo">${ic('cal')}</span><div><h3>יומן האייפון</h3>${status(!!st.deviceCal, st.deviceCal ? `${st.lastDeviceCal ? `סונכרן ${ago(st.lastDeviceCal)} · ` : ''}${cnt('dcal')} אירועים` : 'לא מחובר')}</div></div>
+      <p class="small">כל היומנים שמחוברים באייפון: Google, iCloud, Outlook ועוד. אירועים מאתמול ועד 30 יום קדימה, ומתעדכנים לבד בכל פתיחה. כדי שיומן Google יופיע, הוא צריך להיות מחובר באייפון בהגדרות ← יומן ← חשבונות.</p>
+      ${priv('קריאה בלבד. האירועים נשמרים מוצפנים במכשיר, והמגירה לא יוצרת, משנה או מוחקת אירועים.')}
+      <div class="row"><button class="btn primary" data-act="dcal-sync">${ic('sync')} ${st.deviceCal ? 'סנכרון עכשיו' : 'חיבור'}</button>${st.deviceCal ? '<button class="btn sm" data-act="dcal-off">ניתוק</button>' : ''}${cnt('dcal') ? '<button class="btn danger sm" data-purge="dcal">מחיקת האירועים</button>' : ''}</div></section>` : ''}
+
     <section class="panel source"><div class="hd"><span class="logo" style="color:#c13584">${ic('insta')}</span><div><h3>אינסטגרם</h3>${status(cnt('instagram') > 0, cnt('instagram') ? `${cnt('instagram')} פריטים יובאו` : 'לא יובא')}</div></div>
       <p class="small">פוסטים ששמרת, לייקים והפוסטים שלך, מתוך קובץ "הורדת המידע שלך". Meta סגרה ב-2024 את הגישה הישירה לחשבונות אישיים, ולכן זו הדרך היציבה והפרטית.</p>
       <ol class="steps"><li>באפליקציה: הגדרות ← מרכז החשבונות ← המידע וההרשאות שלך</li><li>הורדת המידע שלך ← בחירת "שמורים", "לייקים", "תוכן" ← פורמט JSON</li><li>פותחים את ה-ZIP ובוחרים כאן את קובצי ה-JSON</li></ol>
@@ -840,15 +856,17 @@ async function runImport(fn, accept, label) {
 }
 
 async function act(name, btn) {
-  const busy = async (fn, ok) => {
+  const busy = async (fn, ok, bad = errText) => {
     btn.disabled = true;
-    try { const n = await fn(); toast(ok(n)); } catch (e) { toast(errText(e)); } finally { btn.disabled = false; }
+    try { const n = await fn(); toast(ok(n)); } catch (e) { toast(bad(e)); } finally { btn.disabled = false; }
   };
   switch (name) {
     case 'weather-on': await vault.saveSettings({ weather: true }); return render();
     case 'theme-reset': theme.apply(theme.save(theme.DEFAULTS)); return render();
     case 'sync-gmail': return busy(() => sync.syncGmail(), n => `סונכרנו ${n} מיילים`);
     case 'sync-cal': return busy(() => sync.syncCalendar(), n => `סונכרנו ${n} אירועים`);
+    case 'dcal-sync': return busy(async () => { const n = await syncDeviceCal(); await vault.saveSettings({ deviceCal: true }); render(); return n; }, n => `סונכרנו ${n} אירועים מהיומן של האייפון`, dcal.errorText);
+    case 'dcal-off': await vault.saveSettings({ deviceCal: false }); toast('היומן של האייפון נותק. האירועים שכבר יובאו נשארו.'); return render();
     case 'sync-all': return busy(async () => {
       const gm = auth.googleEnabled('gmail'), gc = auth.googleEnabled('calendar');
       await auth.googleToken([gm && auth.SCOPES.gmail, gc && auth.SCOPES.calendar].filter(Boolean).join(' '));
@@ -1074,6 +1092,7 @@ addEventListener('drop', async e => {
 });
 addEventListener('hashchange', () => { if (vault.isOpen()) { S.query = ''; const q = $('#q'); if (q) q.value = ''; render(); scrollTo(0, 0); } });
 vault.onChange(() => { if (vault.isOpen()) render(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoDeviceCal(); });
 addEventListener('keydown', e => {
   if (!vault.isOpen() || e.target.matches('input,textarea,select') || e.metaKey || e.ctrlKey) return;
   if (e.key === 'n' || e.key === 'מ') { e.preventDefault(); $('#capin')?.focus(); }

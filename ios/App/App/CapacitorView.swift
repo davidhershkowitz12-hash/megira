@@ -2,6 +2,7 @@ import SwiftUI
 import Capacitor
 import CoreLocation
 import WeatherKit
+import EventKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -15,6 +16,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
 class MegiraBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(WeatherPlugin())
+        bridge?.registerPluginInstance(DeviceCalendarPlugin())
     }
 }
 
@@ -105,5 +107,49 @@ public class WeatherPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelega
         pending = []
         fetching = false
         calls.forEach { $0.reject(error?.localizedDescription ?? code, code, error) }
+    }
+}
+
+// היומנים שבאייפון (EventKit), לקריאה בלבד. כולל כל חשבון שמחובר באייפון: Google, iCloud, Outlook.
+@objc(DeviceCalendarPlugin)
+public class DeviceCalendarPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "DeviceCalendarPlugin"
+    public let jsName = "DeviceCalendar"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "events", returnType: CAPPluginReturnPromise)
+    ]
+
+    private let store = EKEventStore()
+
+    @objc func events(_ call: CAPPluginCall) {
+        let from = Date(timeIntervalSince1970: call.getDouble("from", 0) / 1000)
+        let to = Date(timeIntervalSince1970: call.getDouble("to", 0) / 1000)
+        let read = {
+            let found = self.store.events(matching: self.store.predicateForEvents(withStart: from, end: to, calendars: nil))
+            let list: [[String: Any]] = found.compactMap { e in
+                guard e.status != .canceled, let start = e.startDate, let end = e.endDate else { return nil }
+                return [
+                    // מופעים של אירוע חוזר חולקים מזהה, ולכן מוסיפים את שעת ההתחלה
+                    "id": "\(e.calendarItemIdentifier)|\(Int64(start.timeIntervalSince1970))",
+                    "title": e.title ?? "",
+                    "start": start.timeIntervalSince1970 * 1000,
+                    "end": end.timeIntervalSince1970 * 1000,
+                    "allDay": e.isAllDay,
+                    "location": e.location ?? "",
+                    "notes": e.notes ?? ""
+                ]
+            }
+            call.resolve(["events": list])
+        }
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .fullAccess:
+            DispatchQueue.global(qos: .userInitiated).async(execute: read)
+        case .notDetermined:
+            store.requestFullAccessToEvents { granted, error in
+                if granted { self.store.reset(); read() } else { call.reject("denied", "denied", error) }
+            }
+        default:
+            call.reject("denied", "denied")
+        }
     }
 }
