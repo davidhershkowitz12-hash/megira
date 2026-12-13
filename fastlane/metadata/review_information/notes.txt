@@ -14,4 +14,5 @@ New in 1.1:
 - Face ID: Privacy tab (פרטיות) -> unlock method. The user can choose passphrase, Face ID, or no lock at all.
 - Weather: on the Today screen, tap "הצגת מזג האוויר כאן" (Show weather here). Location (When In Use) is asked only then and is sent only to Apple WeatherKit.
 - Finance: Sources tab (מקורות) -> turn on Finance (כספים), then import a bank, pension or credit card statement (Excel, CSV, JSON or HTML) from the Files app. Files are parsed on the device.
+- iPhone calendar: Sources tab (מקורות) -> "יומן האייפון" (iPhone calendar) -> "חיבור" (Connect). Calendar access is asked only then. Events from yesterday to 30 days ahead are read with EventKit (read-only), shown in the Calendar and Today screens, and stored encrypted on the device. They refresh automatically when the app opens.
 - Daily quote and personal theme (Design tab, עיצוב) need no setup.
